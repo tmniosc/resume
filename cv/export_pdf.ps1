@@ -1,5 +1,6 @@
 # Export the CV (or every .html in this folder) to PDF with Chrome or Edge in headless mode.
 # The PDF gets the same name as the HTML, next to it. Page size and margins come from the CV's @page rule (A4).
+# Then copy_to_githubpage.ps1 copies the English CV + assets into githubpage\.
 #
 #   .\export_pdf.ps1                       -> every .html in this folder
 #   .\export_pdf.ps1 .\cv_xxx.html          -> one file
@@ -50,3 +51,6 @@ foreach ($file in $files) {
         Write-Host "FAILED  $($file.Name)" -ForegroundColor Red
     }
 }
+
+# Keep the GitHub Pages copy (githubpage\index.html + assets\) in step with the CV.
+& (Join-Path $PSScriptRoot 'copy_to_githubpage.ps1')
