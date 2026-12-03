@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Servers & Gateway · SMT Line OPC UA + MES</title>
+<link rel="stylesheet" href="../assets/noir.css">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/arch.css">
+</head>
+<body data-root="../" data-page="kien_truc/03_address_space.html">
+<header class="top">
+  <div class="top-inner">
+    <div class="crumbs"><a href="../index.html">SMT Line OPC UA + MES</a><span class="sep">/</span><a href="../kien_truc/kien_truc.html">Kiến trúc</a></div>
+    <h1>Servers & Gateway</h1>
+    <p class="summary">Mỗi máy một OPC UA server, gateway tùy chọn, hai cách EAP nối máy (Direct / Gateway), cây node của máy và của gateway, vì sao có Seq.</p>
+    <div class="facts">
+      <span class="fact"><b>Updated</b> 2026-11-23</span>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+<aside class="side"></aside>
+<main>
+
+<dl class="kv">
+  <dt>Thuộc</dt><dd><a href="../kien_truc/kien_truc.html">Kiến trúc</a></dd>
+  <dt>Liên quan</dt><dd><a href="../opc_ua/02_address_space.html">Address Space & Nodes</a> · <a href="../kien_truc/04_mot_bo.html">Board Flow</a></dd>
+</dl>
+<p>Mỗi máy của line có <b>OPC UA server riêng</b>, như ngoài nhà máy, nơi mỗi máy có PC hoặc PLC của nó. EAP nối các máy theo một trong hai cách,
+chọn ở khối EAP của tab <b>CONNECTIONS</b>. Gateway chạy hay không thì chọn ở khối Gateway, cũng trên tab đó.</p>
+<figure class="diagram">
+<svg viewBox="0 0 860 378" role="img" aria-label="Two ways for the EAP to reach eight machine servers: directly with eight sessions, or through a gateway with one session">
+<defs>
+  <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M0 0 L10 5 L0 10 z" fill="currentColor"/>
+  </marker>
+  <marker id="ar-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M0 0 L10 5 L0 10 z" fill="#ffffff"/>
+  </marker>
+</defs>
+<g font-family="Google Sans, sans-serif" font-size="12.5">
+<text x="150" y="30" text-anchor="middle" font-family="Google Sans, sans-serif" font-size="14" font-weight="600" fill="var(--accent)">Direct</text>
+<text x="610" y="30" text-anchor="middle" font-family="Google Sans, sans-serif" font-size="14" font-weight="600" fill="var(--accent)">Gateway</text>
+<rect x="20" y="46" width="150" height="32" fill="var(--surface-2)" stroke="currentColor"/>
+<text x="95.0" y="66.0" text-anchor="middle" font-weight="600" fill="currentColor">Printer :4841</text>
+<path d="M170 62 L248 62" stroke="var(--accent)" stroke-width="1.4" fill="none" marker-end="url(#ar-a)"/>
+<rect x="380" y="46" width="150" height="32" fill="var(--surface-2)" stroke="currentColor"/>
+<text x="455.0" y="66.0" text-anchor="middle" font-weight="600" fill="currentColor">Printer :4841</text>
+<path d="M530 62 L578 62" stroke="currentColor" stroke-width="1.4" fill="none" marker-end="url(#ar)"/>
+<rect x="20" y="86" width="150" height="32" fill="var(--surface-2)" stroke="currentColor"/>
+<text x="95.0" y="106.0" text-anchor="middle" font-weight="600" fill="currentColor">SPI :4842</text>
+<path d="M170 102 L248 102" stroke="var(--accent)" stroke-width="1.4" fill="none" marker-end="url(#ar-a)"/>
+<rect x="380" y="86" width="150" height="32" fill="var(--surface-2)" stroke="currentColor"/>
+<text x="455.0" y="106.0" text-anchor="middle" font-weight="600" fill="currentColor">SPI :4842</text>
+<path d="M530 102 L578 102" stroke="currentColor" stroke-width="1.4" fill="none" marker-end="url(#ar)"/>
+<rect x="20" y="126" width="150" height="32" fill="var(--surface-2)" stroke="currentColor"/>
+<text x="95.0" y="146.0" text-anchor="middle" font-weight="600" fill="currentColor">Mounter :4843</text>
+<path d="M170 142 L248 142" stroke="var(--accent)" stroke-width="1.4" fill="none" marker-end="url(#ar-a)"/>
+<rect x="380" y="126" width="150" height="32" fill="var(--surface-2)" stroke="currentColor"/>
+<text x="455.0" y="146.0" text-anchor="middle" font-weight="600" fill="currentColor">Mounter :4843</text>
+<path d="M530 142 L578 142" stroke="currentColor" stroke-width="1.4" fill="none" marker-end="url(#ar)"/>
+<rect x="20" y="166" width="150" height="32" fill="var(--surface-2)" stroke="currentColor"/>
+<text x="95.0" y="186.0" text-anchor="middle" font-weight="600" fill="currentColor">Reflow :4844</text>
+<path d="M170 182 L248 182" stroke="var(--accent)" stroke-width="1.4" fill="none" marker-end="url(#ar-a)"/>
+<rect x="380" y="166" width="150" height="32" fill="var(--surface-2)" stroke="currentColor"/>
+<text x="455.0" y="186.0" text-anchor="middle" font-weight="600" fill="currentColor">Reflow :4844</text>
+<path d="M530 182 L578 182" stroke="currentColor" stroke-width="1.4" fill="none" marker-end="url(#ar)"/>
+<rect x="20" y="206" width="150" height="32" fill="var(--surface-2)" stroke="currentColor"/>
+<text x="95.0" y="226.0" text-anchor="middle" font-weight="600" fill="currentColor">AOI :4845</text>
+<path d="M170 222 L248 222" stroke="var(--accent)" stroke-width="1.4" fill="none" marker-end="url(#ar-a)"/>
+<rect x="380" y="206" width="150" height="32" fill="var(--surface-2)" stroke="currentColor"/>
+<text x="455.0" y="226.0" text-anchor="middle" font-weight="600" fill="currentColor">AOI :4845</text>
+<path d="M530 222 L578 222" stroke="currentColor" stroke-width="1.4" fill="none" marker-end="url(#ar)"/>
+<rect x="20" y="246" width="150" height="32" fill="var(--surface-2)" stroke="currentColor"/>
+<text x="95.0" y="266.0" text-anchor="middle" font-weight="600" fill="currentColor">ICT :4846</text>
+<path d="M170 262 L248 262" stroke="var(--accent)" stroke-width="1.4" fill="none" marker-end="url(#ar-a)"/>
+<rect x="380" y="246" width="150" height="32" fill="var(--surface-2)" stroke="currentColor"/>
+<text x="455.0" y="266.0" text-anchor="middle" font-weight="600" fill="currentColor">ICT :4846</text>
+<path d="M530 262 L578 262" stroke="currentColor" stroke-width="1.4" fill="none" marker-end="url(#ar)"/>
+<rect x="20" y="286" width="150" height="32" fill="var(--surface-2)" stroke="currentColor"/>
+<text x="95.0" y="306.0" text-anchor="middle" font-weight="600" fill="currentColor">Programming :4847</text>
+<path d="M170 302 L248 302" stroke="var(--accent)" stroke-width="1.4" fill="none" marker-end="url(#ar-a)"/>
+<rect x="380" y="286" width="150" height="32" fill="var(--surface-2)" stroke="currentColor"/>
+<text x="455.0" y="306.0" text-anchor="middle" font-weight="600" fill="currentColor">Programming :4847</text>
+<path d="M530 302 L578 302" stroke="currentColor" stroke-width="1.4" fill="none" marker-end="url(#ar)"/>
+<rect x="20" y="326" width="150" height="32" fill="var(--surface-2)" stroke="currentColor"/>
+<text x="95.0" y="346.0" text-anchor="middle" font-weight="600" fill="currentColor">FCT :4848</text>
+<path d="M170 342 L248 342" stroke="var(--accent)" stroke-width="1.4" fill="none" marker-end="url(#ar-a)"/>
+<rect x="380" y="326" width="150" height="32" fill="var(--surface-2)" stroke="currentColor"/>
+<text x="455.0" y="346.0" text-anchor="middle" font-weight="600" fill="currentColor">FCT :4848</text>
+<path d="M530 342 L578 342" stroke="currentColor" stroke-width="1.4" fill="none" marker-end="url(#ar)"/>
+<rect x="250" y="46" width="90" height="312" fill="var(--surface-2)" stroke="var(--accent)" stroke-width="2"/>
+<text x="295.0" y="199.0" text-anchor="middle" font-weight="600" fill="currentColor">EAP</text>
+<text x="295.0" y="216.0" text-anchor="middle" fill="var(--ink-2)" font-size="11">8 sessions</text>
+<rect x="580" y="46" width="120" height="312" fill="var(--surface-2)" stroke="var(--rule-strong)" stroke-dasharray="4 3"/>
+<text x="640.0" y="199.0" text-anchor="middle" font-weight="600" fill="currentColor">Gateway</text>
+<text x="640.0" y="216.0" text-anchor="middle" fill="var(--ink-2)" font-size="11">:4840 · 8 links</text>
+<path d="M700 202 L748 202" stroke="var(--accent)" stroke-width="1.4" fill="none" marker-end="url(#ar-a)"/>
+<text x="724" y="194" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" fill="var(--accent)">1</text>
+<rect x="750" y="46" width="90" height="312" fill="var(--surface-2)" stroke="var(--accent)" stroke-width="2"/>
+<text x="795.0" y="199.0" text-anchor="middle" font-weight="600" fill="currentColor">EAP</text>
+<text x="795.0" y="216.0" text-anchor="middle" fill="var(--ink-2)" font-size="11">1 session</text>
+</g>
+</svg>
+<figcaption><b>Cùng 8 server máy, hai cách nối.</b> Trái: EAP mở 8 session. Phải: gateway mở 8 session tới các máy, EAP chỉ mở 1 session tới gateway.</figcaption>
+</figure>
+
+<div class="table-wrap"><table>
+<thead><tr><th></th><th>Direct</th><th>Gateway</th></tr></thead>
+<tbody>
+<tr><td>EAP mở</td><td>8 session, <code>opc.tcp://localhost:4841/Printer</code> … <code>:4848/FCT</code></td><td>1 session, <code>opc.tcp://localhost:4840/SmtLine</code></td></tr>
+<tr><td>Node id</td><td class="mono">Reflow.PeakTemp</td><td class="mono">Line1.Reflow.PeakTemp</td></tr>
+<tr><td>Máy rớt mạng</td><td>Link của máy đó mất; EAP thấy ngay, tự nối lại mỗi 3 s</td><td>Gateway thấy; gateway đặt <code>Online = false</code> và gắn <code>BadNoCommunication</code> lên giá trị của máy đó, phát event "unreachable"</td></tr>
+<tr><td>Chứng chỉ, user</td><td>EAP phải được tin ở cả 8 máy</td><td>Chỉ gateway cần được tin ở các máy; EAP chỉ cần tin gateway</td></tr>
+<tr><td>Thêm máy</td><td>Sửa cấu hình EAP</td><td>Sửa cấu hình gateway; EAP thấy thêm một nhánh trong cây</td></tr>
+<tr><td>Điểm yếu</td><td>EAP lo nhiều kết nối</td><td>Thêm một tầng; gateway hỏng là mất cả line</td></tr>
+</tbody></table></div>
+
+<h2 id="may">Server của một máy</h2>
+<pre><code>opc.tcp://localhost:4844/Reflow          namespace urn:tng:smtline
+Objects
+└─ Reflow                    Object
+   ├─ Status        String   STOPPED / RUNNING / ALARM
+   ├─ Recipe        String   MODEL_A / MODEL_B / MODEL_C
+   ├─ SerialNumber  String   bo vừa làm xong
+   ├─ Result        String   PASS / FAIL
+   ├─ PeakTemp      Double   số đo của máy này
+   ├─ Seq           Int32    +1 sau mỗi bo: trigger
+   ├─ Alarm         Folder ─ Active (Boolean), Message (String)
+   ├─ Start()  Stop()  ResetAlarm()
+   └─ LoadRecipe(Name: String) → (Loaded: Boolean, Previous: String)
+
+Printer có thêm   TaktTime  Double  R/W  khoảng cách nạp bo khi AUTO (1.0 - 5.0 s)
+FCT có thêm       Counter / OK, NG   Int32   kết quả cuối của bo</code></pre>
+<div class="table-wrap"><table>
+<thead><tr><th>Máy</th><th>Cổng</th><th>Tag số đo</th><th>Kiểu</th><th>Chu kỳ</th></tr></thead>
+<tbody>
+<tr><td>Printer</td><td class="mono">4841</td><td class="mono">AlignOffset</td><td>Double, µm</td><td>1.5 s</td></tr>
+<tr><td>SPI</td><td class="mono">4842</td><td class="mono">SolderVolume</td><td>Double, %</td><td>1.0 s</td></tr>
+<tr><td>Mounter</td><td class="mono">4843</td><td class="mono">PickErrors</td><td>Int32</td><td>2.5 s</td></tr>
+<tr><td>Reflow</td><td class="mono">4844</td><td class="mono">PeakTemp</td><td>Double, degC</td><td>3.0 s</td></tr>
+<tr><td>AOI</td><td class="mono">4845</td><td class="mono">DefectCode</td><td>String</td><td>1.0 s</td></tr>
+<tr><td>ICT</td><td class="mono">4846</td><td class="mono">FailedNets</td><td>Int32</td><td>1.5 s</td></tr>
+<tr><td>Programming</td><td class="mono">4847</td><td class="mono">Checksum</td><td>String</td><td>2.0 s</td></tr>
+<tr><td>FCT</td><td class="mono">4848</td><td class="mono">Current</td><td>Double, mA</td><td>2.0 s</td></tr>
+</tbody></table></div>
+<p>Anonymous được browse, đọc, subscribe; ghi <code>TaktTime</code> và gọi method cần user <code>operator</code>. Line <b>không</b> có tag trạng thái chung:
+mỗi máy tự báo <code>Status</code> của nó, EAP tự tính trạng thái line.</p>
+
+<h2 id="gateway">Server của gateway</h2>
+<pre><code>opc.tcp://localhost:4840/SmtLine         namespace urn:tng:smtline:gateway
+Objects
+└─ Line1
+   ├─ MachinesOnline   Int32     gateway đang nối được bao nhiêu máy
+   ├─ Printer
+   │  ├─ Online        Boolean   link của gateway tới máy này
+   │  ├─ Status, Recipe, TaktTime, SerialNumber, Result, AlignOffset, Seq, Alarm / …
+   │  └─ Start(), Stop(), ResetAlarm(), LoadRecipe(Name)    chuyển tiếp tới máy
+   ├─ SPI … FCT                  giống vậy (FCT có Counter / OK, NG)</code></pre>
+<p>Gateway là <b>client</b> của 8 máy và <b>server</b> cho EAP. Nó giữ đúng bắt tay "data ready": khi <code>Seq</code> của máy đổi,
+gateway đọc Serial, Result, số đo từ máy, ghi vào cây của nó, rồi mới tăng <code>Seq</code> của mình. Nhờ vậy EAP dùng đúng một cách đọc cho cả hai chế độ.</p>
+
+<h2 id="namespace">Chỉ số namespace</h2>
+<p>Máy và gateway dùng hai URI khác nhau. Client luôn tra chỉ số từ URI sau mỗi lần nối (<code>NamespaceUris.GetIndex</code>), không viết cứng số 2.</p>
+
+<h2 id="vi-sao-seq">Vì sao có Seq</h2>
+<p>Nếu client theo dõi riêng SerialNumber, Result và số đo, ba thông báo có thể tới lệch nhau, và hai bo liên tiếp cùng PASS sẽ không tạo thay đổi nào ở Result.
+<code>Seq</code> luôn đổi mỗi bo, và server <b>ghi dữ liệu trước, tăng Seq sau</b> trong cùng một lần khóa. Client chỉ theo dõi Seq, thấy đổi thì đọc ba giá trị trong một lần Read.
+Đây chính là cách bắt tay "data ready" thường dùng với PLC.</p>
+<p>Node, reference, NodeId và quyền theo user được giảng kỹ ở chương OPC UA: <a href="../opc_ua/02_address_space.html">Address Space &amp; Nodes</a>, <a href="../opc_ua/06_bao_mat.html">Security</a>.</p>
+
+<nav class="pager" aria-label="Pages"></nav>
+<footer>Servers & Gateway</footer>
+</main>
+</div>
+<script src="../assets/site.js"></script>
+<script src="../assets/noir.js"></script>
+<script src="../assets/diagram-view.js"></script>
+</body>
+</html>

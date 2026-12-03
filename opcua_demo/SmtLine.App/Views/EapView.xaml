@@ -1,0 +1,192 @@
+<UserControl x:Class="SmtLine.App.Views.EapView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!--
+    EAP page: the program between the machines and the MES. It holds the OPC UA links to the machines
+    (directly, one session each, or one session to the gateway),
+    sends remote commands (Call / Write), collects status, events and every board result,
+    and hands each result to the MES as a CFX message (see the MES tab).
+  -->
+  <Grid Margin="12">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
+
+    <!-- toolbar: OPC UA session, remote commands to the line -->
+    <Border Grid.Row="0" Style="{StaticResource Card}" Margin="0,0,0,10">
+      <WrapPanel Orientation="Horizontal">
+        <Button Content="Start Line" Command="{Binding StartLineCommand}" ToolTip="OPC UA Call: Start() on every machine" />
+        <Button Content="Stop Line" Command="{Binding StopLineCommand}" ToolTip="OPC UA Call: Stop() on every machine" />
+        <Button Content="Reset Alarm" Command="{Binding ResetAlarmCommand}" ToolTip="OPC UA Call: ResetAlarm() on every machine" />
+        <Border Width="1" Height="30" Background="{StaticResource Line}" Margin="6,0,12,0" />
+        <TextBlock Text="TaktTime (s)" VerticalAlignment="Center" Margin="0,0,6,0" />
+        <TextBox Text="{Binding TaktInput, UpdateSourceTrigger=PropertyChanged}" Width="60" Margin="0,0,6,0" />
+        <Button Content="Write" Command="{Binding WriteTaktCommand}" MinWidth="70" ToolTip="OPC UA Write: Printer.TaktTime, the AUTO feed interval (1.0 - 5.0)" />
+        <Border Width="1" Height="30" Background="{StaticResource Line}" Margin="6,0,12,0" />
+        <TextBlock Text="Recipe" VerticalAlignment="Center" Margin="0,0,6,0" />
+        <ComboBox ItemsSource="{Binding Recipes}" SelectedItem="{Binding SelectedRecipe}" MinWidth="100" Margin="0,0,6,0" />
+        <Button Content="Load" Command="{Binding LoadRecipeCommand}" MinWidth="60" ToolTip="OPC UA Call: LoadRecipe(Name) on every machine" />
+      </WrapPanel>
+    </Border>
+
+    <!-- what the EAP sees of the line: its own summary, then the eight machines -->
+    <Border Grid.Row="1" Style="{StaticResource Card}" Margin="0,0,0,10">
+      <StackPanel>
+      <WrapPanel Orientation="Horizontal">
+        <StackPanel Margin="0,0,32,0">
+          <TextBlock Text="LINE1 (FROM 8 MACHINES)" Style="{StaticResource Caption}" Margin="0,0,0,3" />
+          <Border Style="{StaticResource Badge}" Tag="{Binding LineStatus}" HorizontalAlignment="Left" MinWidth="110" Padding="12,5">
+            <TextBlock Text="{Binding LineStatus}" Style="{StaticResource BadgeText}" FontSize="14" />
+          </Border>
+        </StackPanel>
+        <StackPanel Margin="0,0,32,0">
+          <TextBlock Text="TAKT (s)" Style="{StaticResource Caption}" />
+          <TextBlock Text="{Binding TaktActual}" Style="{StaticResource BigValue}" />
+        </StackPanel>
+        <StackPanel Margin="0,0,32,0">
+          <TextBlock Text="OK" Style="{StaticResource Caption}" />
+          <TextBlock Text="{Binding Ok}" Style="{StaticResource BigValue}" Foreground="{StaticResource PassBg}" />
+        </StackPanel>
+        <StackPanel Margin="0,0,32,0">
+          <TextBlock Text="NG" Style="{StaticResource Caption}" />
+          <TextBlock Text="{Binding Ng}" Style="{StaticResource BigValue}" Foreground="{StaticResource FailBg}" />
+        </StackPanel>
+        <StackPanel Margin="0,0,28,0" VerticalAlignment="Center">
+          <TextBlock Text="LINK" Style="{StaticResource Caption}" />
+          <TextBlock Text="{Binding ModeText}" FontSize="13" FontWeight="SemiBold" Margin="0,4,0,0" />
+        </StackPanel>
+        <StackPanel Margin="0,0,28,0" VerticalAlignment="Center">
+          <TextBlock Text="ONLINE" Style="{StaticResource Caption}" />
+          <TextBlock Text="{Binding OnlineText}" FontSize="15" FontWeight="SemiBold" Margin="0,4,0,0" />
+        </StackPanel>
+        <StackPanel Margin="0,0,28,0" VerticalAlignment="Center">
+          <TextBlock Text="RECIPE" Style="{StaticResource Caption}" />
+          <TextBlock Text="{Binding RecipeActual}" FontSize="15" FontWeight="SemiBold" Margin="0,4,0,0" />
+        </StackPanel>
+        <StackPanel Margin="0,0,28,0" VerticalAlignment="Center">
+          <TextBlock Text="SECURITY" Style="{StaticResource Caption}" />
+          <TextBlock Text="{Binding SecurityText}" FontSize="13" FontWeight="SemiBold" Margin="0,4,0,0" />
+        </StackPanel>
+        <StackPanel Margin="0,0,28,0" VerticalAlignment="Center">
+          <TextBlock Text="USER" Style="{StaticResource Caption}" />
+          <TextBlock Text="{Binding UserText}" FontSize="13" FontWeight="SemiBold" Margin="0,4,0,0" />
+        </StackPanel>
+        <Border Background="{StaticResource FailBg}" Padding="12,6" VerticalAlignment="Center"
+                Visibility="{Binding AlarmActive, Converter={StaticResource BoolToVis}}">
+          <TextBlock Text="{Binding AlarmMessage}" Foreground="White" FontWeight="Bold" FontSize="13" TextTrimming="CharacterEllipsis" MaxWidth="360" />
+        </Border>
+      </WrapPanel>
+
+      <!-- one cell per machine: link lamp, state, recipe -->
+      <ItemsControl ItemsSource="{Binding Machines}" Margin="0,10,0,0">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate><UniformGrid Rows="1" Columns="8" /></ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate>
+            <Border BorderBrush="{StaticResource Line}" BorderThickness="1" Padding="8,6" Margin="0,0,6,0">
+              <StackPanel>
+                <StackPanel Orientation="Horizontal">
+                  <Ellipse Width="9" Height="9" Margin="0,0,6,0" VerticalAlignment="Center">
+                    <Ellipse.Style>
+                      <Style TargetType="Ellipse">
+                        <Setter Property="Fill" Value="{StaticResource FailBg}" />
+                        <Style.Triggers>
+                          <DataTrigger Binding="{Binding Online}" Value="True"><Setter Property="Fill" Value="{StaticResource PassBg}" /></DataTrigger>
+                        </Style.Triggers>
+                      </Style>
+                    </Ellipse.Style>
+                  </Ellipse>
+                  <TextBlock Text="{Binding Name}" FontWeight="Bold" />
+                </StackPanel>
+                <Border Style="{StaticResource Badge}" Tag="{Binding Status}" HorizontalAlignment="Left" MinWidth="76" Margin="0,5,0,0">
+                  <TextBlock Text="{Binding Status}" Style="{StaticResource BadgeText}" FontSize="10" />
+                </Border>
+                <TextBlock Text="{Binding Recipe}" Style="{StaticResource Caption}" Margin="0,4,0,0" />
+              </StackPanel>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      </StackPanel>
+    </Border>
+
+    <!-- collected board results (left), events and the EAP log (right) -->
+    <Grid Grid.Row="2">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="3*" />
+        <ColumnDefinition Width="2*" />
+      </Grid.ColumnDefinitions>
+
+      <Border Grid.Column="0" Style="{StaticResource Card}" Margin="0,0,10,0">
+        <DockPanel>
+          <TextBlock DockPanel.Dock="Top" Text="COLLECTED RESULTS  ·  trigger Seq → read 3 values → CFX message to MES" Style="{StaticResource CardTitle}" />
+          <DataGrid ItemsSource="{Binding Collected}">
+            <DataGrid.Columns>
+              <DataGridTextColumn Header="Time" Binding="{Binding Time}" Width="80" FontFamily="Consolas" />
+              <DataGridTextColumn Header="Station" Binding="{Binding Station}" Width="105" FontWeight="SemiBold" />
+              <DataGridTextColumn Header="Serial" Binding="{Binding Serial}" Width="1.3*" FontFamily="Consolas" />
+              <DataGridTemplateColumn Header="Result" Width="80">
+                <DataGridTemplateColumn.CellTemplate>
+                  <DataTemplate>
+                    <Border Style="{StaticResource Badge}" Tag="{Binding Result}" MinWidth="56" Padding="6,1">
+                      <TextBlock Text="{Binding Result}" Style="{StaticResource BadgeText}" FontSize="11" />
+                    </Border>
+                  </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+              </DataGridTemplateColumn>
+              <DataGridTextColumn Header="Measurement" Binding="{Binding Measurement}" Width="1*" />
+              <DataGridTextColumn Header="Value" Binding="{Binding Value}" Width="1.2*" FontWeight="SemiBold" />
+            </DataGrid.Columns>
+          </DataGrid>
+        </DockPanel>
+      </Border>
+
+      <Grid Grid.Column="1">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="*" />
+          <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Border Grid.Row="0" Style="{StaticResource Card}" Margin="0,0,0,10">
+          <DockPanel>
+            <TextBlock DockPanel.Dock="Top" Text="EVENTS FROM THE LINE" Style="{StaticResource CardTitle}" />
+            <DataGrid ItemsSource="{Binding Events}">
+              <DataGrid.Columns>
+                <DataGridTextColumn Header="Time" Binding="{Binding Time}" Width="70" FontFamily="Consolas" />
+                <DataGridTemplateColumn Header="Severity" Width="80">
+                  <DataGridTemplateColumn.CellTemplate>
+                    <DataTemplate>
+                      <Border Padding="6,1" MinWidth="60">
+                        <Border.Style>
+                          <Style TargetType="Border">
+                            <Setter Property="Background" Value="{StaticResource IdleBg}" />
+                            <Style.Triggers>
+                              <DataTrigger Binding="{Binding Level}" Value="HIGH"><Setter Property="Background" Value="{StaticResource FailBg}" /></DataTrigger>
+                              <DataTrigger Binding="{Binding Level}" Value="MEDIUM"><Setter Property="Background" Value="{StaticResource WaitBg}" /></DataTrigger>
+                            </Style.Triggers>
+                          </Style>
+                        </Border.Style>
+                        <TextBlock Text="{Binding Level}" Style="{StaticResource BadgeText}" FontSize="10" />
+                      </Border>
+                    </DataTemplate>
+                  </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTextColumn Header="Message" Binding="{Binding Message}" Width="*" />
+              </DataGrid.Columns>
+            </DataGrid>
+          </DockPanel>
+        </Border>
+
+        <Border Grid.Row="1" Style="{StaticResource Card}">
+          <DockPanel>
+            <TextBlock DockPanel.Dock="Top" Text="EAP LOG  ·  OPC UA session, reads, commands" Style="{StaticResource CardTitle}" />
+            <ListBox ItemsSource="{Binding EapLog}" Style="{StaticResource LogList}" />
+          </DockPanel>
+        </Border>
+      </Grid>
+    </Grid>
+  </Grid>
+</UserControl>

@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Events & Alarms · SMT Line OPC UA + MES</title>
+<link rel="stylesheet" href="../assets/noir.css">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/arch.css">
+</head>
+<body data-root="../" data-page="opc_ua/07_su_kien.html">
+<header class="top">
+  <div class="top-inner">
+    <div class="crumbs"><a href="../index.html">SMT Line OPC UA + MES</a><span class="sep">/</span><a href="../opc_ua/opc_ua.html">OPC UA</a></div>
+    <h1>Events & Alarms</h1>
+    <p class="summary">Event khác data change thế nào, EventFilter, severity, Alarms & Conditions.</p>
+    <div class="facts">
+      <span class="fact"><b>Updated</b> 2026-11-23</span>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+<aside class="side"></aside>
+<main>
+
+<dl class="kv">
+  <dt>Thuộc</dt><dd><a href="../opc_ua/opc_ua.html">OPC UA</a></dd>
+  <dt>Liên quan</dt><dd><a href="../opc_ua/05_subscription.html">Subscriptions</a> · <a href="../kien_truc/04_mot_bo.html">Board Flow</a></dd>
+</dl>
+<h2 id="tong-quan">Tổng quan</h2>
+<p class="lede"><em>Data change trả lời "giá trị bây giờ là gì". Event trả lời "vừa có chuyện gì xảy ra".</em></p>
+<div class="table-wrap"><table>
+<thead><tr><th></th><th>Data change</th><th>Event</th></tr></thead>
+<tbody>
+<tr><td>Gắn với</td><td>Một Variable</td><td>Một Object có EventNotifier (thường là Server object)</td></tr>
+<tr><td>Có giá trị hiện tại</td><td>Có, đọc lại bằng Read được</td><td>Không: lỡ là mất, trừ khi server lưu lịch sử</td></tr>
+<tr><td>Mang gì</td><td>Giá trị + status + timestamp</td><td>Nhiều trường: thời điểm, nguồn, mức độ, thông điệp...</td></tr>
+<tr><td>Ví dụ</td><td>TaktTime = 2.0</td><td>"Line started by operator"</td></tr>
+</tbody></table></div>
+<figure class="diagram">
+<svg viewBox="0 0 934 116" role="img" aria-label="Event path: the station raises an event on the Server object, the EventFilter picks fields, Publish carries it, the MES writes it to its log">
+<defs>
+  <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M0 0 L10 5 L0 10 z" fill="currentColor"/>
+  </marker>
+  <marker id="ar-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M0 0 L10 5 L0 10 z" fill="#ffffff"/>
+  </marker>
+</defs>
+<g font-family="Google Sans, sans-serif" font-size="12.5">
+<rect x="20" y="30" width="150" height="56" fill="var(--surface-2)" stroke="currentColor"/>
+<text x="95.0" y="55.0" text-anchor="middle" font-weight="600" fill="currentColor">Reflow station</text>
+<text x="95.0" y="72.0" text-anchor="middle" fill="var(--ink-2)" font-size="11">peak &gt; 250 degC</text>
+<rect x="206" y="30" width="150" height="56" fill="var(--surface-2)" stroke="currentColor"/>
+<text x="281.0" y="55.0" text-anchor="middle" font-weight="600" fill="currentColor">Server object</text>
+<text x="281.0" y="72.0" text-anchor="middle" fill="var(--ink-2)" font-size="11">i=2253 · EventNotifier</text>
+<path d="M170 58 L204 58" stroke="currentColor" stroke-width="1.4" fill="none" marker-end="url(#ar)"/>
+<rect x="392" y="30" width="150" height="56" fill="var(--surface-2)" stroke="var(--accent)" stroke-width="2"/>
+<text x="467.0" y="55.0" text-anchor="middle" font-weight="600" fill="currentColor">EventFilter</text>
+<text x="467.0" y="72.0" text-anchor="middle" fill="var(--ink-2)" font-size="11">Time · Severity · Message</text>
+<path d="M356 58 L390 58" stroke="currentColor" stroke-width="1.4" fill="none" marker-end="url(#ar)"/>
+<rect x="578" y="30" width="150" height="56" fill="var(--surface-2)" stroke="currentColor"/>
+<text x="653.0" y="55.0" text-anchor="middle" font-weight="600" fill="currentColor">Publish</text>
+<text x="653.0" y="72.0" text-anchor="middle" fill="var(--ink-2)" font-size="11">same queue as data</text>
+<path d="M542 58 L576 58" stroke="currentColor" stroke-width="1.4" fill="none" marker-end="url(#ar)"/>
+<rect x="764" y="30" width="150" height="56" fill="var(--surface-2)" stroke="currentColor"/>
+<text x="839.0" y="55.0" text-anchor="middle" font-weight="600" fill="currentColor">MES log</text>
+<text x="839.0" y="72.0" text-anchor="middle" fill="var(--ink-2)" font-size="11">[EVENT HIGH] ...</text>
+<path d="M728 58 L762 58" stroke="currentColor" stroke-width="1.4" fill="none" marker-end="url(#ar)"/>
+</g>
+</svg>
+<figcaption><b>Một event đi qua line.</b> EventFilter chọn trường nào được gửi; event đi chung đường Publish với thay đổi dữ liệu.</figcaption>
+</figure>
+
+<h2 id="truong">§1 · Các trường của một event</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Trường (BaseEventType)</th><th>Nghĩa</th></tr></thead>
+<tbody>
+<tr><td class="mono">EventId</td><td>Mã duy nhất của lần xảy ra này</td></tr>
+<tr><td class="mono">EventType</td><td>Loại event (NodeId của một ObjectType)</td></tr>
+<tr><td class="mono">SourceNode, SourceName</td><td>Node nào phát</td></tr>
+<tr><td class="mono">Time</td><td>Lúc chuyện xảy ra</td></tr>
+<tr><td class="mono">ReceiveTime</td><td>Lúc server nhận được</td></tr>
+<tr><td class="mono">Message</td><td>Câu mô tả cho người đọc</td></tr>
+<tr><td class="mono">Severity</td><td>Mức độ, 1 - 1000</td></tr>
+</tbody></table></div>
+
+<h2 id="dang-ky">§2 · Đăng ký nhận event</h2>
+<p>Event đi bằng đúng cơ chế subscription. Khác ở chỗ item theo dõi attribute <b>EventNotifier</b> của một object, và filter là <b>EventFilter</b>:</p>
+<pre><code>MonitoredItem(
+    nodeId      = i=2253                         // Server object: nhận mọi event của server
+    attributeId = EventNotifier
+    queueSize   = 100                            // event không được gộp, cần hàng đợi lớn
+    filter      = EventFilter(
+        select = [ BaseEventType / Time,
+                   BaseEventType / Severity,
+                   BaseEventType / Message,
+                   BaseEventType / SourceName ],
+        where  = Severity >= 400 ))              // tùy chọn: chỉ lấy event từ mức Medium
+
+→ mỗi event tới là một mảng giá trị, đúng thứ tự select:
+  [ 14:13:31.880, 900, "Reflow: peak temperature high 252.1 degC (PCB2611230009)", "Reflow" ]</code></pre>
+<p>Client tự chọn trường cần, nên một server có thể phát event có rất nhiều trường mà không làm nặng client.</p>
+
+<h2 id="demo">§3 · Event trong demo</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Khi</th><th>Message</th><th>Severity</th></tr></thead>
+<tbody>
+<tr><td>Nhiệt reflow vượt ngưỡng</td><td>Reflow: peak temperature high ...</td><td>900 (High)</td></tr>
+<tr><td>Start / Stop / ResetAlarm trên một máy</td><td>AOI: started by operator ...</td><td>500 (Medium)</td></tr>
+<tr><td>LoadRecipe</td><td>Printer: recipe MODEL_A -&gt; MODEL_B by operator</td><td>500 (Medium)</td></tr>
+<tr><td>Ghi TaktTime</td><td>Printer: TaktTime set to 3.0 s by operator</td><td>100 (Low)</td></tr>
+<tr><td>Nạp bo làm các máy đang dừng chạy</td><td>SPI: started at the line head (PCB loaded)</td><td>100 (Low)</td></tr>
+<tr><td>Gateway mất / nối lại một máy</td><td>Gateway: AOI unreachable · Gateway: AOI back online</td><td>700 · 300</td></tr>
+</tbody></table></div>
+<p>Mỗi máy phát event của nó qua Server object của server máy; gateway chuyển tiếp chúng (và thêm event của riêng nó). EAP đổi severity thành nhãn: từ 700 là HIGH, từ 400 là MEDIUM, còn lại LOW.
+Event có tên người thao tác, nên log này cũng là nhật ký "ai đã làm gì với line".</p>
+
+<h2 id="alarm">§4 · Alarms &amp; Conditions (Part 9)</h2>
+<p>Event thường chỉ là một thông báo. <b>Alarm</b> thật cần có trạng thái: đang xảy ra hay đã hết, đã có người xác nhận chưa.
+Part 9 định nghĩa các kiểu <b>Condition</b> giữ trạng thái đó:</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Trạng thái</th><th>Nghĩa</th></tr></thead>
+<tbody>
+<tr><td class="mono">EnabledState</td><td>Alarm có đang bật để theo dõi không</td></tr>
+<tr><td class="mono">ActiveState</td><td>Điều kiện lỗi còn đang xảy ra không</td></tr>
+<tr><td class="mono">AckedState</td><td>Đã có người bấm Acknowledge (thấy rồi) chưa</td></tr>
+<tr><td class="mono">ConfirmedState</td><td>Đã xác nhận xử lý xong chưa (tùy chọn)</td></tr>
+</tbody></table></div>
+<pre><code>Active, chưa Ack     → nhiệt vượt ngưỡng, chưa ai thấy           (HMI nhấp nháy)
+Active, đã Ack       → operator đã thấy, đang xử lý                (Call Acknowledge(eventId, comment))
+Inactive, chưa Ack   → hết lỗi nhưng chưa ai thấy                 vẫn phải hiện
+Inactive, đã Ack     → xong, alarm biến khỏi danh sách
+
+sau khi nối lại: Call ConditionRefresh(subscriptionId)  → server gửi lại mọi alarm còn sống</code></pre>
+<p>Demo <b>không</b> dùng Condition: alarm là hai biến <code>Alarm.Active</code>, <code>Alarm.Message</code> cộng với một event, và reset bằng method <code>ResetAlarm()</code>.
+Đủ để thấy luồng, nhưng không có Acknowledge, và client nối sau sẽ không nhận lại event đã qua. Xem <a href="../kien_truc/09_gioi_han.html">Limits &amp; Open Work</a>.</p>
+
+<nav class="pager" aria-label="Pages"></nav>
+<footer>Events & Alarms</footer>
+</main>
+</div>
+<script src="../assets/site.js"></script>
+<script src="../assets/noir.js"></script>
+<script src="../assets/diagram-view.js"></script>
+</body>
+</html>

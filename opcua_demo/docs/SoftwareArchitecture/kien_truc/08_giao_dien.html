@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Four-Tab UI · SMT Line OPC UA + MES</title>
+<link rel="stylesheet" href="../assets/noir.css">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/arch.css">
+</head>
+<body data-root="../" data-page="kien_truc/08_giao_dien.html">
+<header class="top">
+  <div class="top-inner">
+    <div class="crumbs"><a href="../index.html">SMT Line OPC UA + MES</a><span class="sep">/</span><a href="../kien_truc/kien_truc.html">Kiến trúc</a></div>
+    <h1>Four-Tab UI</h1>
+    <p class="summary">CONNECTIONS gom mọi kết nối (kèm OPC UA BROWSER), rồi SMT LINE, EAP, MES theo chuỗi nhà máy; mỗi vùng hiện gì, lấy dữ liệu từ đâu.</p>
+    <div class="facts">
+      <span class="fact"><b>Updated</b> 2026-11-23</span>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+<aside class="side"></aside>
+<main>
+
+<dl class="kv">
+  <dt>Thuộc</dt><dd><a href="../kien_truc/kien_truc.html">Kiến trúc</a></dd>
+  <dt>Liên quan</dt><dd><a href="../kien_truc/01_boi_canh.html">System Context</a> · <a href="../opc_ua/08_thuc_hanh.html">OPC UA Browser Tab</a></dd>
+</dl>
+<p>Tab đầu, <b>CONNECTIONS</b>, gom mọi kết nối về một chỗ; ba tab sau đi theo đúng chuỗi trong nhà máy: <b>máy → EAP → MES</b>.
+Khung theo Hansol ACDC Power Writer: tab chữ in hoa có gạch chân xanh, khối nội dung dạng card, thanh dưới cùng có bản quyền và đồng hồ.
+Góc phải thanh tab có ba đèn: <b>Line</b> (line và các server máy đang chạy), <b>EAP / MES</b> (EAP đã nối) và <b>Browser</b> (tab duyệt đang nối).
+Mọi trang được tạo một lần và giữ nguyên, nên chuyển tab không làm dừng line, EAP hay MES.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Tab</th><th>Vai trong nhà máy</th><th>Thấy line qua</th></tr></thead>
+<tbody>
+<tr><td class="nowrap"><b>CONNECTIONS</b></td><td>Tab con LINKS: bật / tắt 8 server máy và gateway, nối EAP; tab con OPC UA BROWSER: công cụ của kỹ sư, kiểu UaExpert</td><td>Bộ nhớ + OPC UA</td></tr>
+<tr><td class="nowrap"><b>SMT LINE</b></td><td>8 máy và người vận hành ở đầu line</td><td>Bộ nhớ (từ bên trong)</td></tr>
+<tr><td class="nowrap"><b>EAP</b></td><td>Chương trình nối máy với MES: lệnh từ xa, thu kết quả và event</td><td>OPC UA</td></tr>
+<tr><td class="nowrap"><b>MES</b></td><td>Nhận tin CFX, lưu SQL, báo cáo, luật interlock</td><td>Chỉ qua tin nhắn của EAP</td></tr>
+</tbody></table></div>
+
+<h2 id="connections">Tab CONNECTIONS</h2>
+<figure class="diagram"><img src="../assets/img/connections_tab.png" alt="CONNECTIONS tab, LINKS sub-tab, Direct" style="max-width:100%"><figcaption>Tab con LINKS, EAP chọn Direct: mọi thứ cần bật, tắt, nối ở một chỗ; sơ đồ dưới vẽ 8 máy nối thẳng vào EAP.</figcaption></figure>
+<div class="table-wrap"><table>
+<thead><tr><th>Vùng</th><th>Nội dung</th><th>Nguồn</th></tr></thead>
+<tbody>
+<tr><td>Chuỗi trên cùng</td><td>Machine servers (x/8) → Gateway (máy đã nối x/8) → EAP (máy với tới x/8, Direct / Gateway) → MES (yield), mỗi khối một đèn</td><td>ViewModel</td></tr>
+<tr><td>Machine servers</td><td>Start Server / Stop Server, tổng session; 8 dòng: đèn, tên, URL, số session, trạng thái máy, ô <b>Online</b> (bỏ chọn = rút cáp mạng, máy vẫn chạy)</td><td><code>SmtLineHost</code></td></tr>
+<tr><td>Gateway</td><td>Ô "Run the gateway" (bật / tắt ngay), URL, số máy gateway nối được, đèn link của gateway tới từng máy</td><td><code>GatewayHost</code></td></tr>
+<tr><td>EAP</td><td>Chọn <b>Direct / Gateway</b>, Connect / Disconnect, trạng thái line do EAP tính, SECURITY, USER; 8 máy EAP với tới (OFFLINE khi mất liên lạc)</td><td><code>MesClient</code></td></tr>
+<tr><td>Topology</td><td>Sơ đồ sống của đường EAP đang chọn: <b>Direct</b> = 8 máy → EAP → MES; <b>Gateway</b> = 8 máy → Gateway → EAP (1 session) → MES.
+Đường xanh liền = đang nối, xám đứt nét = chưa nối hoặc đã rớt; khung máy xanh khi server của máy đang lên. Đổi lựa chọn Direct / Gateway thì sơ đồ đổi theo ngay, kể cả trước khi Connect</td><td>ViewModel</td></tr>
+<tr><td>Hai log</td><td>Log server (máy, gateway) và log EAP (link, lời gọi)</td><td>-</td></tr>
+<tr><td>Tab con OPC UA BROWSER</td><td>Thanh kết nối riêng (endpoint, Sign &amp; Encrypt, user, password) rồi cây node, Read / Write / Call / Monitor, event</td><td><code>OpcUaClient</code></td></tr>
+</tbody></table></div>
+<figure class="diagram"><img src="../assets/img/connections_gateway.png" alt="CONNECTIONS tab, Gateway, AOI offline" style="max-width:100%"><figcaption>EAP chọn Gateway, server của AOI vừa bị tắt: sơ đồ có thêm khối Gateway, đường AOI chuyển xám, line PARTIAL, AOI OFFLINE ở khối EAP.</figcaption></figure>
+<p>Stop Server chạy ở luồng nền và dừng 9 server song song, nên cửa sổ không bị đứng. Server của demo đặt <code>ShutdownDelay = 0</code>: mặc định thư viện báo cho client rồi chờ 5 s trước khi tắt.</p>
+
+<h2 id="line">Tab SMT LINE</h2>
+<figure class="diagram"><img src="../assets/img/line_tab.png" alt="SMT LINE tab" style="max-width:100%"><figcaption>Line nhìn từ xưởng: đọc thẳng bộ nhớ mỗi 300 ms, <b>không</b> qua OPC UA. Máy trống thì thẻ mờ xám.</figcaption></figure>
+<div class="table-wrap"><table>
+<thead><tr><th>Vùng</th><th>Nội dung</th><th>Nguồn</th></tr></thead>
+<tbody>
+<tr><td>Toolbar</td><td>Chỉ trạng thái: số server máy đang lên (x/8), namespace, tổng session, gateway; bật / tắt ở tab CONNECTIONS</td><td><code>SmtLineHost</code>, <code>GatewayHost</code></td></tr>
+<tr><td>Đầu line (người vận hành)</td><td>Công tắc BOARD FEED MANUAL / AUTO, nút <b>Load PCB</b>, số bo trong buffer (x / 5); chỉ có trong bộ mô phỏng</td><td><code>SmtLineHost.SetManual / LoadBoard</code></td></tr>
+<tr><td>Line1</td><td>Trạng thái, takt, OK, NG, băng alarm; 8 thẻ máy một hàng: bo đang nằm trong máy (Current serial, PROCESSING / PASS / FAIL, số đo, tiến độ);
+dưới cùng là đèn và cổng server, trạng thái máy</td><td><code>LineSimulator.Slots()</code></td></tr>
+<tr><td>Address spaces</td><td>Mọi biến của 8 server máy: server, NodeId, kiểu, quyền, giá trị, timestamp</td><td><code>GetTags()</code></td></tr>
+<tr><td>Server log</td><td>Khởi động, Write, Call, Alarm (mới nhất ở trên)</td><td>event <code>SmtLineHost.Log</code></td></tr>
+</tbody></table></div>
+
+<h2 id="eap">Tab EAP</h2>
+<figure class="diagram"><img src="../assets/img/eap_tab.png" alt="EAP tab" style="max-width:100%"><figcaption>EAP chế độ Direct: 8 link, line RUNNING khi cả 8 máy chạy.</figcaption></figure>
+<div class="table-wrap"><table>
+<thead><tr><th>Vùng</th><th>Nội dung</th><th>Dịch vụ OPC UA</th></tr></thead>
+<tbody>
+<tr><td>Toolbar</td><td>Start Line, Stop Line, Reset Alarm (gửi tới từng máy) · TaktTime + Write (Printer) · Recipe + Load (mọi máy); kết nối ở tab CONNECTIONS</td><td>Call, Write</td></tr>
+<tr><td>Line1</td><td><b>EAP tự tính</b> từ 8 máy: ALARM nếu có máy alarm, RUNNING nếu cả 8 chạy, PARTIAL nếu chỉ một số chạy, STOPPED, OFFLINE; takt, OK, NG, LINK (Direct / Gateway), số máy online, recipe (MIXED nếu khác nhau), SECURITY, USER</td><td>Subscription</td></tr>
+<tr><td>8 máy</td><td>Mỗi máy: đèn kết nối (xanh / đỏ), trạng thái, recipe</td><td>Link / tag <code>Online</code></td></tr>
+<tr><td>Collected results</td><td>Mỗi lần <code>Seq</code> của một trạm đổi: EAP đọc 3 giá trị, dựng tin CFX, gửi cho MES</td><td>Subscription + Read</td></tr>
+<tr><td>Events from the line</td><td>Event của server với nhãn HIGH / MEDIUM / LOW</td><td>Event</td></tr>
+<tr><td>EAP log</td><td>Kết nối từng link, mất / nối lại, mọi lời gọi và StatusCode, "missed N result(s)"</td><td>-</td></tr>
+</tbody></table></div>
+<figure class="diagram"><img src="../assets/img/eap_gateway_offline.png" alt="EAP tab, gateway mode, one machine offline" style="max-width:100%"><figcaption>Chế độ Gateway, server của AOI vừa bị tắt: gateway báo "AOI unreachable", đèn AOI đỏ, line PARTIAL, online 7/8.</figcaption></figure>
+
+<h2 id="mes">Tab MES</h2>
+<figure class="diagram"><img src="../assets/img/mes_tab.png" alt="MES tab" style="max-width:100%"><figcaption>MES không nói chuyện với máy: chỉ nhận tin nhắn của EAP, lưu SQL và ra luật.</figcaption></figure>
+<div class="table-wrap"><table>
+<thead><tr><th>Vùng</th><th>Nội dung</th><th>Nguồn</th></tr></thead>
+<tbody>
+<tr><td>Toolbar</td><td>Hai luật MES (auto reset alarm, interlock), Refresh report, Clear inbox</td><td>-</td></tr>
+<tr><td>Tóm tắt</td><td>Yield, số bo PASS / FAIL</td><td>SQLite</td></tr>
+<tr><td>MES inbox</td><td>Tin CFX đã lưu, mới nhất ở trên</td><td>tin nhắn từ EAP</td></tr>
+<tr><td>MES log</td><td>Bo đóng kết quả ở FCT, interlock, lỗi ghi database</td><td>-</td></tr>
+<tr><td>MES report</td><td>NG theo trạm, Pareto lỗi, truy xuất bo NG mới nhất</td><td>SQLite</td></tr>
+</tbody></table></div>
+<div class="callout quote"><p><strong>So các tab:</strong> giá trị trên tab SMT LINE là giá trị gốc; tab EAP nhận cùng giá trị đó sau một vòng OPC UA, tab MES sau thêm một hàng đợi.
+Lệch nhau vài trăm ms là bình thường (chu kỳ lấy mẫu 100 ms, gửi 200 ms). Luật của MES (interlock) đi ngược về line <b>qua EAP</b>, như trong nhà máy thật.</p></div>
+
+<h2 id="browser">Tab con OPC UA BROWSER</h2>
+<figure class="diagram"><img src="../assets/img/browser_tab.png" alt="OPC UA BROWSER tab" style="max-width:100%"><figcaption>Client đa năng: không biết gì về line, chỉ Browse rồi Read, Write, Call, Monitor.</figcaption></figure>
+<p>Nằm trong tab CONNECTIONS. Nó nối server như một công cụ ngoài (kiểu UaExpert), có thanh kết nối riêng với ô chọn mã hóa và user. Các vùng và bài tập: <a href="../opc_ua/08_thuc_hanh.html">OPC UA Browser Tab</a>.</p>
+
+<nav class="pager" aria-label="Pages"></nav>
+<footer>Four-Tab UI</footer>
+</main>
+</div>
+<script src="../assets/site.js"></script>
+<script src="../assets/noir.js"></script>
+<script src="../assets/diagram-view.js"></script>
+</body>
+</html>

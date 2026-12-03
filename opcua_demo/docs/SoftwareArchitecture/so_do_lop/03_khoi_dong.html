@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Start & Stop · SMT Line OPC UA + MES</title>
+<link rel="stylesheet" href="../assets/noir.css">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/arch.css">
+</head>
+<body data-root="../" data-page="so_do_lop/03_khoi_dong.html">
+<header class="top">
+  <div class="top-inner">
+    <div class="crumbs"><a href="../index.html">SMT Line OPC UA + MES</a><span class="sep">/</span><a href="../so_do_lop/so_do_lop.html">Sơ đồ</a></div>
+    <h1>Start & Stop</h1>
+    <p class="summary">Thứ tự khởi động và dừng của server, session, hàng đợi và worker.</p>
+    <div class="facts">
+      <span class="fact"><b>Updated</b> 2026-11-23</span>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+<aside class="side"></aside>
+<main>
+
+<dl class="kv">
+  <dt>Thuộc</dt><dd><a href="../so_do_lop/so_do_lop.html">Sơ đồ</a></dd>
+  <dt>Liên quan</dt><dd><a href="../kien_truc/05_pipeline.html#dung">EAP / MES Pipeline</a></dd>
+</dl>
+<h2 id="tong-quan">Tổng quan</h2>
+<p class="lede"><em>Thứ tự khởi động và dừng.</em></p>
+<figure class="diagram">
+<svg id="svg-start-stop" viewBox="0 0 1020 616" role="img" aria-label="Sequence: start the line and its servers, connect the EAP with eight links, start every machine, then disconnect in order">
+<defs>
+  <marker id="svg-start-stop-dia" viewBox="0 0 16 10" refX="15" refY="5" markerWidth="14" markerHeight="9" orient="auto-start-reverse">
+    <path d="M1 5 L8 1 L15 5 L8 9 z" fill="currentColor"/></marker>
+  <marker id="svg-start-stop-tri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" orient="auto-start-reverse">
+    <path d="M1 1 L11 6 L1 11 z" fill="var(--bg)" stroke="currentColor"/></marker>
+  <marker id="svg-start-stop-ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M0 0 L10 5 L0 10 z" fill="currentColor"/></marker>
+  <marker id="svg-start-stop-open" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+    <path d="M0 0 L10 5 L0 10" fill="none" stroke="currentColor"/></marker>
+</defs>
+<g font-family="Google Sans, sans-serif" font-size="12">
+<rect x="28.0" y="16" width="180" height="42" fill="var(--surface-2)" stroke="currentColor"/>
+<text x="118.0" y="34" text-anchor="middle" font-weight="600" font-size="12.5" fill="currentColor">User</text>
+<text x="118.0" y="50" text-anchor="middle" font-size="10.5" fill="var(--ink-3)">button</text>
+<rect x="224.0" y="16" width="180" height="42" fill="var(--surface-2)" stroke="currentColor"/>
+<text x="314.0" y="34" text-anchor="middle" font-weight="600" font-size="12.5" fill="currentColor">ServerViewModel</text>
+<text x="314.0" y="50" text-anchor="middle" font-size="10.5" fill="var(--ink-3)">SMT LINE tab</text>
+<rect x="420.0" y="16" width="180" height="42" fill="var(--surface-2)" stroke="currentColor"/>
+<text x="510.0" y="34" text-anchor="middle" font-weight="600" font-size="12.5" fill="currentColor">SmtLineHost</text>
+<text x="510.0" y="50" text-anchor="middle" font-size="10.5" fill="var(--ink-3)">8 servers</text>
+<rect x="616.0" y="16" width="180" height="42" fill="var(--surface-2)" stroke="currentColor"/>
+<text x="706.0" y="34" text-anchor="middle" font-weight="600" font-size="12.5" fill="currentColor">ClientViewModel</text>
+<text x="706.0" y="50" text-anchor="middle" font-size="10.5" fill="var(--ink-3)">EAP tab</text>
+<rect x="812.0" y="16" width="180" height="42" fill="var(--surface-2)" stroke="currentColor"/>
+<text x="902.0" y="34" text-anchor="middle" font-weight="600" font-size="12.5" fill="currentColor">MesClient</text>
+<text x="902.0" y="50" text-anchor="middle" font-size="10.5" fill="var(--ink-3)">EAP / MES</text>
+<line x1="118.0" y1="58" x2="118.0" y2="600" stroke="var(--rule-strong)" stroke-dasharray="3 4"/>
+<line x1="314.0" y1="58" x2="314.0" y2="600" stroke="var(--rule-strong)" stroke-dasharray="3 4"/>
+<line x1="510.0" y1="58" x2="510.0" y2="600" stroke="var(--rule-strong)" stroke-dasharray="3 4"/>
+<line x1="706.0" y1="58" x2="706.0" y2="600" stroke="var(--rule-strong)" stroke-dasharray="3 4"/>
+<line x1="902.0" y1="58" x2="902.0" y2="600" stroke="var(--rule-strong)" stroke-dasharray="3 4"/>
+<path d="M118.0 92 L308.0 92" stroke="currentColor" stroke-width="1.2" fill="none" marker-end="url(#svg-start-stop-ar)"/>
+<text x="216.0" y="86" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11.5" fill="var(--ink)" paint-order="stroke" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round">Start Server</text>
+<path d="M314.0 124 L504.0 124" stroke="currentColor" stroke-width="1.2" fill="none" marker-end="url(#svg-start-stop-ar)"/>
+<text x="412.0" y="118" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11.5" fill="var(--ink)" paint-order="stroke" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round">StartAsync()  (Task.Run)</text>
+<path d="M510.0 150 L536.0 150 L536.0 164 L512.0 164" stroke="currentColor" stroke-width="1.2" fill="none" marker-end="url(#svg-start-stop-ar)"/>
+<text x="542.0" y="158" text-anchor="start" font-family="JetBrains Mono, monospace" font-size="11.5" fill="var(--ink)" paint-order="stroke" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round">LineSimulator + 8 DemoServer :4841-4848</text>
+<path d="M314.0 186 L340.0 186 L340.0 200 L316.0 200" stroke="currentColor" stroke-width="1.2" fill="none" marker-end="url(#svg-start-stop-ar)"/>
+<text x="346.0" y="194" text-anchor="start" font-family="JetBrains Mono, monospace" font-size="11.5" fill="var(--ink)" paint-order="stroke" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round">GatewayHost.StartAsync()  :4840</text>
+<path d="M314.0 222 L340.0 222 L340.0 236 L316.0 236" stroke="currentColor" stroke-width="1.2" fill="none" marker-end="url(#svg-start-stop-ar)"/>
+<text x="346.0" y="230" text-anchor="start" font-family="JetBrains Mono, monospace" font-size="11.5" fill="var(--ink)" paint-order="stroke" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round">start 300 ms refresh timer</text>
+<path d="M118.0 264 L700.0 264" stroke="currentColor" stroke-width="1.2" fill="none" marker-end="url(#svg-start-stop-ar)"/>
+<text x="412.0" y="258" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11.5" fill="var(--ink)" paint-order="stroke" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round">Connect (Direct)</text>
+<path d="M706.0 296 L896.0 296" stroke="currentColor" stroke-width="1.2" fill="none" marker-end="url(#svg-start-stop-ar)"/>
+<text x="804.0" y="290" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11.5" fill="var(--ink)" paint-order="stroke" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round">ConnectAsync(Direct)  (Task.Run)</text>
+<path d="M902.0 322 L876.0 322 L876.0 336 L900.0 336" stroke="currentColor" stroke-width="1.2" fill="none" marker-end="url(#svg-start-stop-ar)"/>
+<text x="870.0" y="330" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11.5" fill="var(--ink)" paint-order="stroke" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round">mes.db, CFX log, 2 queues, 2 workers</text>
+<path d="M902.0 364 L516.0 364" stroke="currentColor" stroke-width="1.2" fill="none" marker-end="url(#svg-start-stop-ar)"/>
+<text x="706.0" y="358" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11.5" fill="var(--ink)" paint-order="stroke" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round">8 links: GetEndpoints, CreateSession, Activate</text>
+<path d="M902.0 396 L516.0 396" stroke="currentColor" stroke-width="1.2" fill="none" marker-end="url(#svg-start-stop-ar)"/>
+<text x="706.0" y="390" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11.5" fill="var(--ink)" paint-order="stroke" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round">8 x CreateSubscription + items + events</text>
+<path d="M118.0 428 L700.0 428" stroke="currentColor" stroke-width="1.2" fill="none" marker-end="url(#svg-start-stop-ar)"/>
+<text x="412.0" y="422" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11.5" fill="var(--ink)" paint-order="stroke" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round">Start Line</text>
+<path d="M902.0 460 L516.0 460" stroke="currentColor" stroke-width="1.2" fill="none" marker-end="url(#svg-start-stop-ar)"/>
+<text x="706.0" y="454" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11.5" fill="var(--ink)" paint-order="stroke" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round">Call Start() on each machine</text>
+<path d="M118.0 492 L700.0 492" stroke="currentColor" stroke-width="1.2" fill="none" marker-end="url(#svg-start-stop-ar)"/>
+<text x="412.0" y="486" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11.5" fill="var(--ink)" paint-order="stroke" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round">Disconnect</text>
+<path d="M902.0 518 L876.0 518 L876.0 532 L900.0 532" stroke="currentColor" stroke-width="1.2" fill="none" marker-end="url(#svg-start-stop-ar)"/>
+<text x="870.0" y="526" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11.5" fill="var(--ink)" paint-order="stroke" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round">dispose 8 links (subscriptions, sessions)</text>
+<path d="M902.0 554 L876.0 554 L876.0 568 L900.0 568" stroke="currentColor" stroke-width="1.2" fill="none" marker-end="url(#svg-start-stop-ar)"/>
+<text x="870.0" y="562" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11.5" fill="var(--ink)" paint-order="stroke" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round">drain TriggerQueue, then MessageQueue</text>
+</g>
+</svg>
+<figcaption><b>Đóng cửa sổ</b> chạy <code>MainViewModel.Shutdown()</code>: ngắt EAP trước, rồi gateway, rồi 8 server máy.</figcaption>
+</figure>
+
+<h2 id="vi-sao">Vì sao theo thứ tự này</h2>
+<ul>
+<li>EAP cần server để nối, nên <b>Start Server</b> trước <b>Connect</b>. Nếu một máy chưa lên, link của máy đó tự thử lại mỗi 3 s, các máy khác vẫn chạy.</li>
+<li>Database, file log, hàng đợi và worker được tạo <b>trước</b> subscription, để thông báo đầu tiên đã có chỗ đi.</li>
+<li>Khi dừng, đóng các link trước để không còn trigger mới, rồi xả <code>TriggerQueue</code> và <code>MessageQueue</code>.
+Mọi trigger đã nhận đều thành bản ghi trong database.</li>
+</ul>
+
+<nav class="pager" aria-label="Pages"></nav>
+<footer>Start & Stop</footer>
+</main>
+</div>
+<script src="../assets/site.js"></script>
+<script src="../assets/noir.js"></script>
+<script src="../assets/diagram-view.js"></script>
+</body>
+</html>

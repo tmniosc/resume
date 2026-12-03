@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Layers & File Map · SMT Line OPC UA + MES</title>
+<link rel="stylesheet" href="../assets/noir.css">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/arch.css">
+</head>
+<body data-root="../" data-page="kien_truc/02_phan_tang.html">
+<header class="top">
+  <div class="top-inner">
+    <div class="crumbs"><a href="../index.html">SMT Line OPC UA + MES</a><span class="sep">/</span><a href="../kien_truc/kien_truc.html">Kiến trúc</a></div>
+    <h1>Layers & File Map</h1>
+    <p class="summary">Phân tầng và bản đồ file: năm project, mỗi file làm gì, quy tắc giữ các tầng sạch.</p>
+    <div class="facts">
+      <span class="fact"><b>Updated</b> 2026-11-23</span>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+<aside class="side"></aside>
+<main>
+
+<dl class="kv">
+  <dt>Thuộc</dt><dd><a href="../kien_truc/kien_truc.html">Kiến trúc</a></dd>
+  <dt>Liên quan</dt><dd><a href="../so_do_lop/01_toan_he_thong.html">Class Overview</a></dd>
+</dl>
+<p>Năm project trong <code>OpcUaDemo.sln</code>. Bốn thư viện không biết gì về giao diện: chúng báo ra ngoài bằng <b>event</b>, và app WPF
+chuyển event về luồng giao diện. Nhờ vậy, server, gateway và client dùng lại được trong app console hay service.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Project</th><th>Loại</th><th>Phụ thuộc</th></tr></thead>
+<tbody>
+<tr><td class="nowrap"><b>SmtLine.Server</b></td><td>Class library · net10.0</td><td><code>OPCFoundation.NetStandard.Opc.Ua.Server</code> 1.5.374.126</td></tr>
+<tr><td class="nowrap"><b>OpcUa.Client</b></td><td>Class library · net10.0</td><td><code>OPCFoundation.NetStandard.Opc.Ua.Client</code> 1.5.374.126</td></tr>
+<tr><td class="nowrap"><b>SmtLine.Gateway</b></td><td>Class library · net10.0</td><td>SmtLine.Server (server), OpcUa.Client (client)</td></tr>
+<tr><td class="nowrap"><b>Mes.Client</b></td><td>Class library · net10.0</td><td>OpcUa.Client · <code>Microsoft.Data.Sqlite</code> 11.0.0</td></tr>
+<tr><td class="nowrap"><b>SmtLine.App</b></td><td>WPF · net10.0-windows</td><td>bốn project trên</td></tr>
+</tbody></table></div>
+<p><b>Mes.Client không tham chiếu SmtLine.Server:</b> EAP có danh sách máy của riêng nó (tên, cổng, tag số đo), giống một EAP thật được cấu hình theo line,
+và chỉ thấy máy qua OPC UA.</p>
+
+<h2 id="ban-do-file">Bản đồ file</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>File</th><th>Dòng</th><th>Làm gì</th></tr></thead>
+<tbody>
+<tr><td class="mono">SmtLine.Server/LineLayout.cs</td><td>48</td><td>8 máy (tên, cổng, tag số đo, chu kỳ), URL gateway, namespace, recipe, user demo</td></tr>
+<tr><td class="mono">SmtLine.Server/LineSimulator.cs</td><td>414</td><td>Cái line vật lý, không có OPC UA: buffer, 8 vị trí, trạng thái từng máy, chu kỳ, lỗi, alarm Reflow, nạp tay / tự nạp</td></tr>
+<tr><td class="mono">SmtLine.Server/StationNodeManager.cs</td><td>309</td><td>Address space của <b>một</b> máy; chép dữ liệu từ bộ mô phỏng (dữ liệu trước, Seq sau), method, quyền, event</td></tr>
+<tr><td class="mono">SmtLine.Server/DemoServer.cs</td><td>143</td><td><code>StandardServer</code> dùng chung cho máy và gateway: cấu hình hai endpoint, chứng chỉ, đăng nhập</td></tr>
+<tr><td class="mono">SmtLine.Server/SmtLineHost.cs</td><td>63</td><td>Chạy bộ mô phỏng và 8 server; bật / tắt server từng máy (như rút cáp mạng)</td></tr>
+<tr><td class="mono">SmtLine.Gateway/GatewayNodeManager.cs</td><td>340</td><td>Gateway: 8 <code>UaLink</code> tới các máy, cây <code>Line1/&lt;máy&gt;</code>, giữ bắt tay Seq, gắn <code>BadNoCommunication</code> khi mất máy, chuyển tiếp lệnh và event</td></tr>
+<tr><td class="mono">SmtLine.Gateway/GatewayHost.cs</td><td>34</td><td>Bật / tắt server gateway :4840</td></tr>
+<tr><td class="mono">OpcUa.Client/UaLink.cs</td><td>261</td><td>Một kết nối OPC UA tự lo: connect, subscribe, keep-alive, mất thì nối lại mỗi 3 s và subscribe lại; Read / Write / Call</td></tr>
+<tr><td class="mono">OpcUa.Client/OpcUaClient.cs</td><td>383</td><td>Client đa năng cho tab con OPC UA BROWSER</td></tr>
+<tr><td class="mono">Mes.Client/MesClient.cs</td><td>344</td><td>EAP / MES: Direct (8 link) hoặc Gateway (1 link), hai hàng đợi, EAP worker, MES worker, luật MES, lệnh tới từng máy</td></tr>
+<tr><td class="mono">Mes.Client/MesDatabase.cs</td><td>174</td><td>Schema SQLite, ghi trong transaction, các câu SQL báo cáo</td></tr>
+<tr><td class="mono">SmtLine.App/MainWindow.xaml(.cs)</td><td>122 + 35</td><td>Khung: bốn tab, đèn Line / EAP / MES / Browser, thanh dưới; <code>--autostart</code></td></tr>
+<tr><td class="mono">SmtLine.App/Views/ServerView.xaml</td><td>138</td><td>Tab SMT LINE: 8 server + gateway, đầu line (feed, Load PCB, buffer), 8 thẻ máy, address space, log</td></tr>
+<tr><td class="mono">SmtLine.App/Views/EapView.xaml</td><td>193</td><td>Tab EAP: Direct / Gateway, lệnh và recipe, line và 8 máy, kết quả thu được, event, EAP log</td></tr>
+<tr><td class="mono">SmtLine.App/Views/MesView.xaml</td><td>155</td><td>Tab MES: luật MES, yield, hộp thư CFX, MES log, báo cáo SQL</td></tr>
+<tr><td class="mono">SmtLine.App/Views/ConnectionsView.xaml</td><td>286</td><td>Tab CONNECTIONS: chuỗi máy → gateway → EAP → MES, tab con LINKS (server máy, gateway, EAP) và OPC UA BROWSER</td></tr>
+<tr><td class="mono">SmtLine.App/Views/BrowserView.xaml</td><td>188</td><td>Tab con OPC UA BROWSER: kết nối, cây node, attribute, Read / Write / Call / Monitor, event, log</td></tr>
+<tr><td class="mono">SmtLine.App/ViewModels/*.cs</td><td>964</td><td><code>ServerViewModel</code>, <code>ClientViewModel</code>, <code>BrowserViewModel</code>, <code>MainViewModel</code>, MVVM nhỏ</td></tr>
+<tr><td class="mono">SmtLine.App/App.xaml</td><td>329</td><td>Bảng màu và style lấy theo Hansol ACDC Power Writer, thẻ máy, công tắc</td></tr>
+</tbody></table></div>
+<p>Tổng khoảng 4.700 dòng C# + XAML.</p>
+
+<h2 id="quy-tac">Quy tắc giữ các tầng sạch</h2>
+<ul>
+<li>Bộ mô phỏng không biết OPC UA; server của từng máy chỉ chép dữ liệu của máy đó ra address space.</li>
+<li>Thư viện <b>không</b> gọi <code>Dispatcher</code>. Event của chúng đến từ luồng nền; ViewModel tự <code>BeginInvoke</code> về luồng giao diện.</li>
+<li>Mọi giao diện nằm trong XAML; code-behind chỉ có <code>InitializeComponent</code>, gắn ViewModel và xử lý đóng cửa sổ.</li>
+<li>Lời gọi OPC UA chặn tới khi server trả lời, nên ViewModel đẩy chúng sang <code>Task.Run</code>, không gọi trên luồng giao diện.</li>
+</ul>
+
+<nav class="pager" aria-label="Pages"></nav>
+<footer>Layers & File Map</footer>
+</main>
+</div>
+<script src="../assets/site.js"></script>
+<script src="../assets/noir.js"></script>
+<script src="../assets/diagram-view.js"></script>
+</body>
+</html>

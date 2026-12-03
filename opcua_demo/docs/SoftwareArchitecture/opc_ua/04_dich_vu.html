@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Services · SMT Line OPC UA + MES</title>
+<link rel="stylesheet" href="../assets/noir.css">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/arch.css">
+</head>
+<body data-root="../" data-page="opc_ua/04_dich_vu.html">
+<header class="top">
+  <div class="top-inner">
+    <div class="crumbs"><a href="../index.html">SMT Line OPC UA + MES</a><span class="sep">/</span><a href="../opc_ua/opc_ua.html">OPC UA</a></div>
+    <h1>Services</h1>
+    <p class="summary">Request / response, các nhóm dịch vụ, Browse, Read, Write, Call có tham số, và bảng StatusCode.</p>
+    <div class="facts">
+      <span class="fact"><b>Updated</b> 2026-11-23</span>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+<aside class="side"></aside>
+<main>
+
+<dl class="kv">
+  <dt>Thuộc</dt><dd><a href="../opc_ua/opc_ua.html">OPC UA</a></dd>
+  <dt>Liên quan</dt><dd><a href="../opc_ua/02_address_space.html">Address Space & Nodes</a> · <a href="../opc_ua/08_thuc_hanh.html">OPC UA Browser Tab</a></dd>
+</dl>
+<h2 id="tong-quan">Tổng quan</h2>
+<p class="lede"><em>Mỗi dịch vụ là một cặp request / response. Một request mang được nhiều mục.</em></p>
+<pre><code>Request  = RequestHeader  { authenticationToken (session nào), requestHandle, timeoutHint }
+           + danh sách mục cần làm
+Response = ResponseHeader { serviceResult (cả lời gọi có ổn không) }
+           + mỗi mục một kết quả, mỗi kết quả một StatusCode riêng</code></pre>
+<p>Hai tầng kết quả: <code>serviceResult</code> Bad nghĩa là cả lời gọi hỏng (session hết hạn...);
+serviceResult Good nhưng một mục Bad nghĩa là chỉ mục đó hỏng. Client phải kiểm tra cả hai.</p>
+
+<h2 id="nhom">§1 · Các nhóm dịch vụ</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Nhóm (service set)</th><th>Dịch vụ</th><th>Demo dùng</th></tr></thead>
+<tbody>
+<tr><td>Discovery</td><td>FindServers, GetEndpoints</td><td>GetEndpoints</td></tr>
+<tr><td>SecureChannel</td><td>OpenSecureChannel, CloseSecureChannel</td><td>có</td></tr>
+<tr><td>Session</td><td>CreateSession, ActivateSession, CloseSession, Cancel</td><td>có</td></tr>
+<tr><td>View</td><td>Browse, BrowseNext, TranslateBrowsePathsToNodeIds, RegisterNodes</td><td>Browse</td></tr>
+<tr><td>Attribute</td><td>Read, Write, HistoryRead, HistoryUpdate</td><td>Read, Write</td></tr>
+<tr><td>Method</td><td>Call</td><td>có</td></tr>
+<tr><td>Subscription</td><td>CreateSubscription, Publish, Republish, DeleteSubscriptions...</td><td>có</td></tr>
+<tr><td>MonitoredItem</td><td>CreateMonitoredItems, ModifyMonitoredItems, SetTriggering...</td><td>Create</td></tr>
+<tr><td>NodeManagement</td><td>AddNodes, DeleteNodes, AddReferences</td><td>không</td></tr>
+<tr><td>Query</td><td>QueryFirst, QueryNext</td><td>không (ít server hỗ trợ)</td></tr>
+</tbody></table></div>
+
+<h2 id="browse">§2 · Browse</h2>
+<p><b>Để làm gì:</b> hỏi "node này nối tới những node nào". Không cần biết trước tên node.</p>
+<pre><code>Browse(
+    nodeId          = i=85                      // Objects
+    direction       = Forward
+    referenceType   = HierarchicalReferences, gồm cả kiểu con
+    nodeClassMask   = Object | Variable | Method)
+→ [ { nodeId: ns=2;s=Reflow, browseName: 2:Reflow, displayName: "Reflow", nodeClass: Object, typeDefinition: BaseObjectType },
+    { nodeId: i=2253,       browseName: 0:Server, ... } ]
+  + continuationPoint nếu còn nữa  → BrowseNext(continuationPoint)</code></pre>
+<p>Biết đường dẫn mà không biết NodeId thì dùng <b>TranslateBrowsePathsToNodeIds</b>:
+<code>Objects / 2:AOI / 2:Seq → ns=2;s=AOI.Seq</code> (trên gateway: <code>Objects / 3:Line1 / 3:AOI / 3:Seq</code>). Đây là cách đúng khi NodeId của máy là số và có thể đổi theo phiên bản firmware.</p>
+
+<h2 id="read">§3 · Read</h2>
+<p><b>Để làm gì:</b> đọc attribute của nhiều node trong <b>một</b> lời gọi.</p>
+<pre><code>Read(maxAge = 0, timestamps = Source,
+     [ (AOI.SerialNumber, Value),
+       (AOI.Result,       Value),
+       (AOI.DefectCode,   Value) ])
+→ [ { value: "PCB2611230009", status: Good, sourceTimestamp: 14:13:31.880 },
+    { value: "FAIL",          status: Good, sourceTimestamp: 14:13:31.880 },
+    { value: "BRIDGE",        status: Good, sourceTimestamp: 14:13:31.880 } ]</code></pre>
+<ul>
+<li>Mỗi kết quả là một <b>DataValue</b>: giá trị, StatusCode, <b>SourceTimestamp</b> (lúc thiết bị có giá trị) và ServerTimestamp (lúc server gửi đi).</li>
+<li><code>maxAge = 0</code> nghĩa là lấy giá trị mới nhất, không dùng bản cache cũ.</li>
+<li>Đọc ba giá trị trong một request thì ba giá trị cùng một thời điểm. Đọc ba lần riêng thì giữa hai lần có thể đã sang bo khác.</li>
+</ul>
+
+<h2 id="write">§4 · Write</h2>
+<pre><code>Write([ (Printer.TaktTime, Value, DataValue(Double 3.0)) ])
+→ [ Good ]</code></pre>
+<p>Server kiểm tra theo thứ tự: node có không → user có quyền không → node cho ghi không → đúng kiểu không → giá trị hợp lệ không.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Ghi</th><th>Kết quả</th><th>Vì sao</th></tr></thead>
+<tbody>
+<tr><td>TaktTime = 3.0, đăng nhập operator</td><td class="mono">Good</td><td>trong khoảng 1.0 - 5.0 s</td></tr>
+<tr><td>TaktTime = 3.0, anonymous</td><td class="mono">BadUserAccessDenied</td><td>chỉ operator được ghi</td></tr>
+<tr><td>TaktTime = 0.2</td><td class="mono">BadOutOfRange</td><td>server từ chối giá trị ngoài khoảng</td></tr>
+<tr><td>TaktTime = "abc"</td><td class="mono">BadTypeMismatch</td><td>node là Double</td></tr>
+<tr><td>Status = "RUNNING"</td><td class="mono">BadNotWritable</td><td>AccessLevel chỉ có Read</td></tr>
+</tbody></table></div>
+
+<h2 id="call">§5 · Call</h2>
+<p><b>Để làm gì:</b> ra lệnh cho máy và nhận kết quả. Gọi theo cặp (object, method). Tham số có tên, có kiểu; server mô tả chúng trong hai property
+<code>InputArguments</code> và <code>OutputArguments</code>, nên client đọc được trước khi gọi.</p>
+<pre><code>// đọc chữ ký của method
+Read(Printer.LoadRecipe / InputArguments)   → [ Argument { name: "Name",     dataType: String } ]
+Read(Printer.LoadRecipe / OutputArguments)  → [ Argument { name: "Loaded",   dataType: Boolean },
+                                                 Argument { name: "Previous", dataType: String } ]
+// gọi
+Call(objectId = Printer, methodId = Printer.LoadRecipe, inputArguments = [ "MODEL_B" ])
+→ { status: Good, outputArguments: [ true, "MODEL_A" ] }</code></pre>
+<div class="table-wrap"><table>
+<thead><tr><th>Method</th><th>Vào</th><th>Ra</th><th>Server làm</th><th>Từ chối khi</th></tr></thead>
+<tbody>
+<tr><td class="mono">Start()</td><td>-</td><td>-</td><td>máy chạy, Status = RUNNING</td><td>máy đang alarm: <code>BadInvalidState</code></td></tr>
+<tr><td class="mono">Stop()</td><td>-</td><td>-</td><td>máy dừng, giữ bo đang có</td><td>-</td></tr>
+<tr><td class="mono">ResetAlarm()</td><td>-</td><td>-</td><td>xóa alarm</td><td>-</td></tr>
+<tr><td class="mono">LoadRecipe</td><td>Name: String</td><td>Loaded: Boolean, Previous: String</td><td>đổi recipe của máy; ở Printer đổi cả TaktTime</td><td>tên không có: <code>Loaded = false</code></td></tr>
+</tbody></table></div>
+<p>Method nằm trên từng máy; "Start Line" của EAP là 8 lời gọi <code>Start()</code>, mỗi máy một. Trên gateway, method của <code>Line1.Reflow</code> được chuyển tiếp tới máy Reflow; máy mất liên lạc thì gateway trả <code>BadNotConnected</code>.
+Mọi method đều cần đăng nhập operator; anonymous nhận <code>BadUserAccessDenied</code>.
+So với cách ghi một bit lệnh xuống PLC: method trả lời ngay là lệnh có được nhận không và vì sao không, không phải đọc lại bit trạng thái để đoán.</p>
+
+<h2 id="status">§6 · StatusCode</h2>
+<p>StatusCode là số 32 bit. <b>Hai bit cao nhất</b> cho biết mức: <code>00</code> Good, <code>01</code> Uncertain, <code>10</code> Bad.
+Vì vậy mã Bad luôn bắt đầu bằng <code>0x8</code>, mã Uncertain bằng <code>0x4</code>.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Mã</th><th>Giá trị</th><th>Gặp khi</th></tr></thead>
+<tbody>
+<tr><td class="mono">Good</td><td class="mono">0x00000000</td><td>Thành công</td></tr>
+<tr><td class="mono">UncertainLastUsableValue</td><td class="mono">0x40900000</td><td>Server mất liên lạc với thiết bị, trả giá trị cuối cùng còn dùng được</td></tr>
+<tr><td class="mono">BadTimeout</td><td class="mono">0x800A0000</td><td>Quá thời gian chờ</td></tr>
+<tr><td class="mono">BadCertificateUntrusted</td><td class="mono">0x801A0000</td><td>Bên kia chưa tin chứng chỉ của mình</td></tr>
+<tr><td class="mono">BadUserAccessDenied</td><td class="mono">0x801F0000</td><td>User không có quyền</td></tr>
+<tr><td class="mono">BadIdentityTokenRejected</td><td class="mono">0x80210000</td><td>Sai tên hoặc mật khẩu</td></tr>
+<tr><td class="mono">BadSessionIdInvalid</td><td class="mono">0x80250000</td><td>Session đã hết hạn hoặc đã đóng</td></tr>
+<tr><td class="mono">BadNoCommunication</td><td class="mono">0x80310000</td><td>Server không nói chuyện được với thiết bị phía sau</td></tr>
+<tr><td class="mono">BadNodeIdUnknown</td><td class="mono">0x80340000</td><td>Sai NodeId hoặc sai namespace index</td></tr>
+<tr><td class="mono">BadNotWritable</td><td class="mono">0x803B0000</td><td>Node chỉ đọc</td></tr>
+<tr><td class="mono">BadOutOfRange</td><td class="mono">0x803C0000</td><td>Giá trị ngoài khoảng cho phép</td></tr>
+<tr><td class="mono">BadTypeMismatch</td><td class="mono">0x80740000</td><td>Sai kiểu dữ liệu</td></tr>
+<tr><td class="mono">BadArgumentsMissing</td><td class="mono">0x80760000</td><td>Gọi method thiếu tham số</td></tr>
+<tr><td class="mono">BadInvalidState</td><td class="mono">0x80AF0000</td><td>Đối tượng đang ở trạng thái không cho làm việc này</td></tr>
+</tbody></table></div>
+<div class="callout note"><p class="label">Đọc log</p>
+<p>Gặp mã lạ trong log của EAP, nhìn chữ số đầu: <code>8</code> là lỗi thật, <code>4</code> là dữ liệu đáng ngờ (thường do mất liên lạc với thiết bị), <code>0</code> là ổn.</p></div>
+
+<nav class="pager" aria-label="Pages"></nav>
+<footer>Services</footer>
+</main>
+</div>
+<script src="../assets/site.js"></script>
+<script src="../assets/noir.js"></script>
+<script src="../assets/diagram-view.js"></script>
+</body>
+</html>

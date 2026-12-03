@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ISA-95 Levels · SMT Line OPC UA + MES</title>
+<link rel="stylesheet" href="../assets/noir.css">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/arch.css">
+</head>
+<body data-root="../" data-page="nen_tang/01_isa95.html">
+<header class="top">
+  <div class="top-inner">
+    <div class="crumbs"><a href="../index.html">SMT Line OPC UA + MES</a><span class="sep">/</span><a href="../nen_tang/nen_tang.html">Nền tảng</a></div>
+    <h1>ISA-95 Levels</h1>
+    <p class="summary">Các tầng tự động hóa trong nhà máy: cảm biến, PLC, SCADA, MES, ERP; EAP đứng giữa máy và MES.</p>
+    <div class="facts">
+      <span class="fact"><b>Updated</b> 2026-11-23</span>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+<aside class="side"></aside>
+<main>
+
+<dl class="kv">
+  <dt>Thuộc</dt><dd><a href="../nen_tang/nen_tang.html">Nền tảng</a></dd>
+  <dt>Liên quan</dt><dd><a href="../nen_tang/02_mes.html">MES</a> · <a href="../nen_tang/03_eap.html">EAP</a></dd>
+</dl>
+<h2 id="tong-quan">Tổng quan</h2>
+<p class="lede"><em>Nhà máy chia hệ thống thành nhiều tầng; mỗi tầng nhanh hơn tầng trên và biết ít hơn về kinh doanh.</em></p>
+<p><b>ISA-95</b> (IEC 62264) là chuẩn mô tả cách hệ thống điều khiển máy nối với hệ thống quản lý doanh nghiệp. Nó chia nhà máy thành 5 tầng.
+Biết mình đang làm ở tầng nào giúp trả lời ngay câu hỏi "hệ thống này nói chuyện với ai, nhanh cỡ nào, dữ liệu gì".</p>
+<figure class="diagram">
+<svg viewBox="0 0 900 360" role="img" aria-label="ISA-95 pyramid: level 0 process, level 1 PLC, level 2 SCADA and equipment PC, level 3 MES, level 4 ERP; EAP sits between level 2 and level 3">
+<defs>
+  <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M0 0 L10 5 L0 10 z" fill="currentColor"/>
+  </marker>
+  <marker id="ar-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M0 0 L10 5 L0 10 z" fill="#ffffff"/>
+  </marker>
+</defs>
+<g font-family="Google Sans, sans-serif" font-size="12.5">
+<rect x="300.0" y="30" width="300" height="52" fill="var(--surface-2)" stroke="currentColor"/>
+<text x="450.0" y="53.0" text-anchor="middle" font-weight="600" fill="currentColor">Level 4 · ERP · business planning</text>
+<text x="450.0" y="70.0" text-anchor="middle" fill="var(--ink-2)" font-size="11">SAP, Oracle · orders, purchasing, cost, finance</text>
+<text x="288.0" y="60" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="10" fill="var(--ink-3)">days · months</text>
+<rect x="250.0" y="94" width="400" height="52" fill="var(--surface-2)" stroke="var(--accent)" stroke-width="2"/>
+<text x="450.0" y="117.0" text-anchor="middle" font-weight="600" fill="currentColor">Level 3 · MES · manufacturing operations</text>
+<text x="450.0" y="134.0" text-anchor="middle" fill="var(--ink-2)" font-size="11">lot / route, track-in / out, traceability, quality, OEE</text>
+<text x="238.0" y="124" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="10" fill="var(--ink-3)">shift · hours · minutes</text>
+<rect x="200.0" y="158" width="500" height="52" fill="var(--surface-2)" stroke="currentColor"/>
+<text x="450.0" y="181.0" text-anchor="middle" font-weight="600" fill="currentColor">Level 2 · Supervisory control</text>
+<text x="450.0" y="198.0" text-anchor="middle" fill="var(--ink-2)" font-size="11">HMI, SCADA, DCS, the equipment PC (AOI, tester, mounter)</text>
+<text x="188.0" y="188" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="10" fill="var(--ink-3)">seconds</text>
+<rect x="150.0" y="222" width="600" height="52" fill="var(--surface-2)" stroke="currentColor"/>
+<text x="450.0" y="245.0" text-anchor="middle" font-weight="600" fill="currentColor">Level 1 · Basic control</text>
+<text x="450.0" y="262.0" text-anchor="middle" fill="var(--ink-2)" font-size="11">PLC, MCU board, motion card, I/O</text>
+<text x="138.0" y="252" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="10" fill="var(--ink-3)">milliseconds</text>
+<rect x="100.0" y="286" width="700" height="52" fill="var(--surface-2)" stroke="currentColor"/>
+<text x="450.0" y="309.0" text-anchor="middle" font-weight="600" fill="currentColor">Level 0 · Physical process</text>
+<text x="450.0" y="326.0" text-anchor="middle" fill="var(--ink-2)" font-size="11">sensors, actuators, motors, the board on the conveyor</text>
+<text x="88.0" y="316" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="10" fill="var(--ink-3)">real time</text>
+<rect x="745" y="132" width="140" height="44" fill="var(--bg)" stroke="var(--accent)" stroke-width="2"/>
+<text x="815" y="152" text-anchor="middle" font-weight="700" fill="var(--accent)">EAP</text>
+<text x="815" y="167" text-anchor="middle" font-size="10.5" fill="var(--ink-2)">equipment ↔ MES</text>
+<path d="M815 132 L815 120 L652 120" stroke="var(--accent)" stroke-width="1.4" fill="none" marker-end="url(#ar-a)"/>
+<path d="M815 176 L815 184 L702 184" stroke="var(--accent)" stroke-width="1.4" fill="none" marker-end="url(#ar-a)"/>
+<text x="450" y="18" text-anchor="middle" font-family="Google Sans, sans-serif" font-size="13" font-weight="600" fill="var(--accent)">ISA-95 · where each system sits</text>
+</g>
+</svg>
+<figcaption><b>EAP là cây cầu giữa tầng 2 và tầng 3.</b> Máy nói ngôn ngữ của máy (PLC, SECS/GEM, OPC UA, file log); MES nói ngôn ngữ của sản xuất (lot, công đoạn, kết quả). EAP dịch giữa hai bên.</figcaption>
+</figure>
+
+<h2 id="cac-tang">Các tầng</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Tầng</th><th>Làm gì</th><th>Ví dụ quen thuộc</th><th>Nhịp</th></tr></thead>
+<tbody>
+<tr><td class="nowrap"><b>0</b> · Quá trình</td><td>Vật lý: dòng điện, nhiệt, chuyển động</td><td>Cảm biến, solenoid, motor, bo mạch trên băng tải</td><td>tức thời</td></tr>
+<tr><td class="nowrap"><b>1</b> · Điều khiển cơ bản</td><td>Đọc cảm biến, bật tắt cơ cấu theo logic</td><td>PLC LS / Mitsubishi, board STM32, card EtherCAT</td><td>ms</td></tr>
+<tr><td class="nowrap"><b>2</b> · Giám sát</td><td>Màn hình vận hành, chạy trình tự test, giám sát nhiều máy</td><td>Phần mềm C# của tester, AOI, HMI, SCADA</td><td>giây</td></tr>
+<tr><td class="nowrap"><b>3</b> · Điều hành sản xuất</td><td>Biết lot nào ở đâu, bo nào đạt, máy nào dừng, ca nào làm được bao nhiêu</td><td><b>MES</b>, hệ thống chất lượng, kho vật tư</td><td>phút, giờ, ca</td></tr>
+<tr><td class="nowrap"><b>4</b> · Kinh doanh</td><td>Đơn hàng, mua vật tư, giá thành, kế hoạch tháng</td><td><b>ERP</b> (SAP, Oracle)</td><td>ngày, tháng</td></tr>
+</tbody></table></div>
+
+<h2 id="eap-o-dau">EAP ở đâu</h2>
+<p>EAP không có tầng riêng trong chuẩn; trong thực tế nó nằm <b>giữa tầng 2 và tầng 3</b>. Mỗi loại máy có một EAP (hoặc một module EAP),
+nói giao thức của máy ở phía dưới và nói tin nhắn của MES ở phía trên. Xem <a href="03_eap.html">EAP</a>.</p>
+
+<nav class="pager" aria-label="Pages"></nav>
+<footer>ISA-95 Levels</footer>
+</main>
+</div>
+<script src="../assets/site.js"></script>
+<script src="../assets/noir.js"></script>
+<script src="../assets/diagram-view.js"></script>
+</body>
+</html>

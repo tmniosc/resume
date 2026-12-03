@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What Is OPC UA · SMT Line OPC UA + MES</title>
+<link rel="stylesheet" href="../assets/noir.css">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/arch.css">
+</head>
+<body data-root="../" data-page="opc_ua/01_tong_quan.html">
+<header class="top">
+  <div class="top-inner">
+    <div class="crumbs"><a href="../index.html">SMT Line OPC UA + MES</a><span class="sep">/</span><a href="../opc_ua/opc_ua.html">OPC UA</a></div>
+    <h1>What Is OPC UA</h1>
+    <p class="summary">Giao thức tầng ứng dụng chạy trên nhiều tầng vận chuyển; client / server và PubSub; so với OPC Classic, Modbus, SECS/GEM.</p>
+    <div class="facts">
+      <span class="fact"><b>Updated</b> 2026-11-23</span>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+<aside class="side"></aside>
+<main>
+
+<dl class="kv">
+  <dt>Thuộc</dt><dd><a href="../opc_ua/opc_ua.html">OPC UA</a></dd>
+  <dt>Liên quan</dt><dd><a href="../nen_tang/03_eap.html">EAP</a> · <a href="../opc_ua/03_ket_noi.html">Channel & Session</a></dd>
+</dl>
+<h2 id="tong-quan">Tổng quan</h2>
+<p class="lede"><em>Một ngôn ngữ chung để máy nói với phần mềm, không phụ thuộc hãng và hệ điều hành.</em></p>
+<p><b>OPC UA</b> (Open Platform Communications Unified Architecture, chuẩn IEC 62541) là giao thức <b>tầng ứng dụng</b>.
+Nó gồm ba phần tách rời nhau:</p>
+<ol>
+<li><b>Mô hình thông tin</b> (address space): dữ liệu của máy được bày thành một cây node có tên, có kiểu, có quan hệ.</li>
+<li><b>Dịch vụ</b> (services): những câu client được phép hỏi server: Browse, Read, Write, Call, Subscribe...
+Dịch vụ được định nghĩa trừu tượng, chưa nói gì tới byte trên dây.</li>
+<li><b>Ánh xạ</b> (mappings): cách mã hóa dịch vụ thành byte (Binary, JSON, XML), cách bảo mật, và chạy trên đường truyền nào (TCP, HTTPS, WebSocket, MQTT, UDP).</li>
+</ol>
+<p>Vì tách như vậy, cùng một cây node và cùng các dịch vụ có thể chạy trên nhiều tầng vận chuyển khác nhau.
+Modbus thì ngược lại: địa chỉ thanh ghi, mã hàm và khung truyền gắn chặt với nhau.</p>
+
+<h2 id="tang">§1 · Nằm ở tầng nào</h2>
+<figure class="diagram">
+<svg viewBox="0 0 880 398" role="img" aria-label="OPC UA layers: services, encoding, security and transport mappings for client/server and for PubSub, next to the OSI layers">
+<defs>
+  <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M0 0 L10 5 L0 10 z" fill="currentColor"/>
+  </marker>
+  <marker id="ar-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M0 0 L10 5 L0 10 z" fill="#ffffff"/>
+  </marker>
+</defs>
+<g font-family="Google Sans, sans-serif" font-size="12.5">
+<text x="82.0" y="26" text-anchor="middle" font-family="Google Sans, sans-serif" font-size="12" font-weight="600" fill="var(--ink-3)">OSI (approx.)</text>
+<text x="330.0" y="26" text-anchor="middle" font-family="Google Sans, sans-serif" font-size="14" font-weight="600" fill="var(--accent)">Client / Server  (this demo)</text>
+<text x="690.0" y="26" text-anchor="middle" font-family="Google Sans, sans-serif" font-size="14" font-weight="600" fill="var(--ink-2)">PubSub</text>
+<rect x="20" y="44" width="124" height="50" fill="var(--bg)" stroke="currentColor"/>
+<text x="82.0" y="66.0" text-anchor="middle" font-weight="600" fill="currentColor">7</text>
+<text x="82.0" y="83.0" text-anchor="middle" fill="var(--ink-2)" font-size="11">Application</text>
+<rect x="160" y="44" width="340" height="50" fill="var(--surface-2)" stroke="var(--accent)" stroke-width="2"/>
+<text x="330.0" y="66.0" text-anchor="middle" font-weight="600" fill="currentColor">Services</text>
+<text x="330.0" y="83.0" text-anchor="middle" fill="var(--ink-2)" font-size="11">Browse · Read · Write · Call · Subscribe</text>
+<rect x="520" y="44" width="340" height="50" fill="var(--surface-2)" stroke="var(--rule-strong)" stroke-dasharray="4 3"/>
+<text x="690.0" y="66.0" text-anchor="middle" font-weight="600" fill="currentColor">DataSetMessages</text>
+<text x="690.0" y="83.0" text-anchor="middle" fill="var(--ink-2)" font-size="11">published values and events</text>
+<rect x="20" y="102" width="124" height="50" fill="var(--bg)" stroke="currentColor"/>
+<text x="82.0" y="124.0" text-anchor="middle" font-weight="600" fill="currentColor">6</text>
+<text x="82.0" y="141.0" text-anchor="middle" fill="var(--ink-2)" font-size="11">Presentation</text>
+<rect x="160" y="102" width="340" height="50" fill="var(--surface-2)" stroke="var(--accent)" stroke-width="2"/>
+<text x="330.0" y="124.0" text-anchor="middle" font-weight="600" fill="currentColor">Encoding</text>
+<text x="330.0" y="141.0" text-anchor="middle" fill="var(--ink-2)" font-size="11">UA Binary · JSON · XML</text>
+<rect x="520" y="102" width="340" height="50" fill="var(--surface-2)" stroke="var(--rule-strong)" stroke-dasharray="4 3"/>
+<text x="690.0" y="124.0" text-anchor="middle" font-weight="600" fill="currentColor">Encoding</text>
+<text x="690.0" y="141.0" text-anchor="middle" fill="var(--ink-2)" font-size="11">UADP · JSON</text>
+<rect x="20" y="160" width="124" height="50" fill="var(--bg)" stroke="currentColor"/>
+<text x="82.0" y="182.0" text-anchor="middle" font-weight="600" fill="currentColor">5</text>
+<text x="82.0" y="199.0" text-anchor="middle" fill="var(--ink-2)" font-size="11">Session</text>
+<rect x="160" y="160" width="340" height="50" fill="var(--surface-2)" stroke="var(--accent)" stroke-width="2"/>
+<text x="330.0" y="182.0" text-anchor="middle" font-weight="600" fill="currentColor">SecureChannel + Session</text>
+<text x="330.0" y="199.0" text-anchor="middle" fill="var(--ink-2)" font-size="11">framing: UA TCP · HTTPS · WebSocket</text>
+<rect x="520" y="160" width="340" height="50" fill="var(--surface-2)" stroke="var(--rule-strong)" stroke-dasharray="4 3"/>
+<text x="690.0" y="182.0" text-anchor="middle" font-weight="600" fill="currentColor">Message security</text>
+<text x="690.0" y="199.0" text-anchor="middle" fill="var(--ink-2)" font-size="11">group keys · MQTT / AMQP broker</text>
+<rect x="20" y="218" width="124" height="50" fill="var(--bg)" stroke="currentColor"/>
+<text x="82.0" y="240.0" text-anchor="middle" font-weight="600" fill="currentColor">4</text>
+<text x="82.0" y="257.0" text-anchor="middle" fill="var(--ink-2)" font-size="11">Transport</text>
+<rect x="160" y="218" width="340" height="50" fill="var(--surface-2)" stroke="var(--accent)" stroke-width="2"/>
+<text x="330.0" y="240.0" text-anchor="middle" font-weight="600" fill="currentColor">TCP</text>
+<text x="330.0" y="257.0" text-anchor="middle" fill="var(--ink-2)" font-size="11">port 4840</text>
+<rect x="520" y="218" width="340" height="50" fill="var(--surface-2)" stroke="var(--rule-strong)" stroke-dasharray="4 3"/>
+<text x="690.0" y="240.0" text-anchor="middle" font-weight="600" fill="currentColor">UDP multicast  or  TCP</text>
+<text x="690.0" y="257.0" text-anchor="middle" fill="var(--ink-2)" font-size="11">UDP for UADP · TCP to the broker</text>
+<rect x="20" y="276" width="124" height="50" fill="var(--bg)" stroke="currentColor"/>
+<text x="82.0" y="298.0" text-anchor="middle" font-weight="600" fill="currentColor">3</text>
+<text x="82.0" y="315.0" text-anchor="middle" fill="var(--ink-2)" font-size="11">Network</text>
+<rect x="160" y="276" width="340" height="50" fill="var(--surface-2)" stroke="var(--accent)" stroke-width="2"/>
+<text x="330.0" y="305.0" text-anchor="middle" font-weight="600" fill="currentColor">IP</text>
+<rect x="520" y="276" width="340" height="50" fill="var(--surface-2)" stroke="var(--rule-strong)" stroke-dasharray="4 3"/>
+<text x="690.0" y="298.0" text-anchor="middle" font-weight="600" fill="currentColor">IP  or  none</text>
+<text x="690.0" y="315.0" text-anchor="middle" fill="var(--ink-2)" font-size="11">UADP can sit straight on Ethernet</text>
+<rect x="20" y="334" width="124" height="50" fill="var(--bg)" stroke="currentColor"/>
+<text x="82.0" y="356.0" text-anchor="middle" font-weight="600" fill="currentColor">1-2</text>
+<text x="82.0" y="373.0" text-anchor="middle" fill="var(--ink-2)" font-size="11">Link</text>
+<rect x="160" y="334" width="340" height="50" fill="var(--surface-2)" stroke="var(--accent)" stroke-width="2"/>
+<text x="330.0" y="363.0" text-anchor="middle" font-weight="600" fill="currentColor">Ethernet · Wi-Fi</text>
+<rect x="520" y="334" width="340" height="50" fill="var(--surface-2)" stroke="var(--rule-strong)" stroke-dasharray="4 3"/>
+<text x="690.0" y="356.0" text-anchor="middle" font-weight="600" fill="currentColor">Ethernet</text>
+<text x="690.0" y="373.0" text-anchor="middle" fill="var(--ink-2)" font-size="11">TSN for hard real time</text>
+</g>
+</svg>
+<figcaption><b>OPC UA nằm ở tầng ứng dụng</b>, phần dưới là các cách ánh xạ (mapping). Cột trái viền sáng là đường demo đi: Services → UA Binary → SecureChannel → opc.tcp → TCP. Ánh xạ sang OSI chỉ là gần đúng.</figcaption>
+</figure>
+
+<div class="table-wrap"><table>
+<thead><tr><th>Ánh xạ</th><th>URL</th><th>Chạy trên</th><th>Dùng khi</th></tr></thead>
+<tbody>
+<tr><td class="nowrap"><b>UA TCP Binary</b></td><td class="mono">opc.tcp://host:4840</td><td>TCP</td><td>Phổ biến nhất: PLC, máy, SCADA, MES. Demo dùng cái này.</td></tr>
+<tr><td class="nowrap">HTTPS</td><td class="mono">opc.https://host</td><td>HTTP, TLS, TCP</td><td>Qua firewall công ty, gọi từ hệ thống IT.</td></tr>
+<tr><td class="nowrap">WebSocket</td><td class="mono">opc.wss://host</td><td>WebSocket, TLS, TCP</td><td>Client chạy trong trình duyệt.</td></tr>
+<tr><td class="nowrap">PubSub MQTT / AMQP</td><td>topic trên broker</td><td>TCP tới broker</td><td>Đẩy dữ liệu lên cloud, nhiều bên cùng nghe.</td></tr>
+<tr><td class="nowrap">PubSub UADP</td><td>địa chỉ multicast</td><td>UDP, hoặc thẳng Ethernet</td><td>Máy nói với máy, chu kỳ ngắn; đi cùng TSN khi cần thời gian thực cứng.</td></tr>
+</tbody></table></div>
+
+<h2 id="hai-kieu">§2 · Hai kiểu giao tiếp</h2>
+<div class="table-wrap"><table>
+<thead><tr><th></th><th>Client / Server</th><th>PubSub (Part 14)</th></tr></thead>
+<tbody>
+<tr><td>Hình dạng</td><td>Một client mở session với một server, hỏi và nhận trả lời</td><td>Publisher phát, ai đăng ký thì nhận; không có session</td></tr>
+<tr><td>Nhận thay đổi</td><td>Subscription trong session</td><td>DataSetMessage phát theo chu kỳ</td></tr>
+<tr><td>Ghi, gọi lệnh</td><td>Có: Write, Call</td><td>Không: chỉ phát dữ liệu</td></tr>
+<tr><td>Bảo mật</td><td>Chứng chỉ từng cặp client-server</td><td>Khóa chung của nhóm, phát từ Security Key Server</td></tr>
+<tr><td>Hợp với</td><td>EAP, MES, SCADA, HMI đọc và ra lệnh cho máy</td><td>Gửi số liệu ra nhiều nơi, máy với máy</td></tr>
+</tbody></table></div>
+<p>EAP cần ra lệnh cho máy (start, stop, nạp recipe) và cần biết lệnh có được nhận không, nên dùng client / server. Demo chỉ dùng kiểu này.</p>
+
+<h2 id="classic">§3 · OPC Classic và OPC UA</h2>
+<div class="table-wrap"><table>
+<thead><tr><th></th><th>OPC Classic (DA, HDA, A&amp;E)</th><th>OPC UA</th></tr></thead>
+<tbody>
+<tr><td>Ra đời</td><td>1996</td><td>2008</td></tr>
+<tr><td>Chạy trên</td><td>COM / DCOM của Windows</td><td>Mọi hệ điều hành, cả vi điều khiển và PLC</td></tr>
+<tr><td>Phạm vi</td><td>Ba chuẩn riêng: giá trị hiện tại (DA), lịch sử (HDA), alarm và event (A&amp;E)</td><td>Một chuẩn gom cả ba, thêm method và mô hình thông tin</td></tr>
+<tr><td>Dữ liệu</td><td>Danh sách tag phẳng</td><td>Cây node có kiểu và quan hệ</td></tr>
+<tr><td>Bảo mật</td><td>Theo cấu hình DCOM, khó qua firewall</td><td>Chứng chỉ, mã hóa, user; một cổng TCP</td></tr>
+</tbody></table></div>
+<p>Nhà máy cũ vẫn còn OPC DA server; cách thường gặp là đặt một <b>wrapper / gateway</b> đổi DA sang UA.</p>
+
+<h2 id="so-sanh">§4 · So với các giao thức khác ở xưởng</h2>
+<div class="table-wrap"><table>
+<thead><tr><th></th><th>Modbus RTU / TCP</th><th>Giao thức PLC (MC, Cnet...)</th><th>SECS/GEM (HSMS)</th><th>OPC UA</th></tr></thead>
+<tbody>
+<tr><td>Địa chỉ</td><td>Số thanh ghi (40001...)</td><td>Thiết bị PLC (D100, %MW...)</td><td>Mã tin SxFy, CEID, SVID</td><td>Tên node có nghĩa</td></tr>
+<tr><td>Kiểu dữ liệu</td><td>16 bit, tự ghép</td><td>Theo PLC</td><td>Có kiểu (SECS-II item)</td><td>Có kiểu, kể cả kiểu tự định nghĩa</td></tr>
+<tr><td>Nhận thay đổi</td><td>Polling</td><td>Polling</td><td>Máy gửi event (S6F11)</td><td>Subscription, event</td></tr>
+<tr><td>Lệnh</td><td>Ghi coil / thanh ghi</td><td>Ghi bit</td><td>Remote command (S2F41)</td><td>Method có tham số, có kết quả</td></tr>
+<tr><td>Tự mô tả</td><td>Không: cần bảng địa chỉ</td><td>Không</td><td>Một phần: hỏi danh sách SVID</td><td>Có: Browse ra cả cây</td></tr>
+<tr><td>Bảo mật</td><td>Không</td><td>Không</td><td>Không (dựa vào mạng riêng)</td><td>Chứng chỉ, mã hóa, user</td></tr>
+<tr><td>Hay gặp ở</td><td>Thiết bị nhỏ, cảm biến, biến tần</td><td>PLC một hãng</td><td>Bán dẫn, PCB, SMT đời cũ</td><td>Máy mới, PLC mới, SCADA, DCS</td></tr>
+</tbody></table></div>
+
+<h2 id="dac-ta">§5 · Bộ đặc tả</h2>
+<p>Chuẩn chia thành nhiều phần (Part). Không cần đọc hết; các phần dưới đây là đủ để hiểu demo.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Part</th><th>Nói về</th><th>Trang này</th></tr></thead>
+<tbody>
+<tr><td class="mono">2</td><td>Mô hình bảo mật</td><td><a href="06_bao_mat.html">Security</a></td></tr>
+<tr><td class="mono">3</td><td>Address space: node, attribute, reference</td><td><a href="02_address_space.html">Address Space &amp; Nodes</a></td></tr>
+<tr><td class="mono">4</td><td>Các dịch vụ</td><td><a href="04_dich_vu.html">Services</a>, <a href="05_subscription.html">Subscriptions</a></td></tr>
+<tr><td class="mono">5</td><td>Mô hình thông tin chuẩn: Server object, kiểu cơ bản</td><td><a href="02_address_space.html">Address Space &amp; Nodes</a></td></tr>
+<tr><td class="mono">6</td><td>Ánh xạ: mã hóa, UA TCP, HTTPS, WebSocket</td><td><a href="03_ket_noi.html">Channel &amp; Session</a></td></tr>
+<tr><td class="mono">9</td><td>Alarms &amp; Conditions</td><td><a href="07_su_kien.html">Events &amp; Alarms</a></td></tr>
+<tr><td class="mono">14</td><td>PubSub</td><td>§2 ở trên</td></tr>
+</tbody></table></div>
+<p>Ngoài ra có <b>companion specification</b>: các nhóm ngành định nghĩa sẵn kiểu node cho máy của họ
+(ví dụ Devices / DI, Machinery, ISA-95). Hai máy cùng theo một companion spec thì có cây node giống nhau, EAP nối máy mới gần như không phải sửa.</p>
+
+<h2 id="mot-hay-nhieu">§6 · Một máy một server, hay gateway</h2>
+<p>Trên line, mỗi máy (thường của một hãng khác) có PC hoặc PLC riêng; máy nào hỗ trợ OPC UA thì tự mở server của nó. Client nối theo hai cách:</p>
+<div class="table-wrap"><table>
+<thead><tr><th></th><th>Nối thẳng từng máy</th><th>Qua gateway (aggregating server)</th></tr></thead>
+<tbody>
+<tr><td>Client mở</td><td>Một session mỗi máy</td><td>Một session tới gateway; gateway mở một session mỗi máy</td></tr>
+<tr><td>Cây node</td><td>Mỗi server một cây</td><td>Một cây gom tất cả, mỗi máy một nhánh</td></tr>
+<tr><td>Máy mất liên lạc</td><td>Client thấy link đó đứt</td><td>Gateway báo bằng StatusCode (<code>BadNoCommunication</code>) và một tag Online</td></tr>
+<tr><td>Ví dụ</td><td>EAP nối từng máy</td><td>Kepware, PLC của line, bộ gom của SCADA</td></tr>
+</tbody></table></div>
+<p>Demo có cả hai: 8 server máy ở <code>:4841</code> - <code>:4848</code> và gateway ở <code>:4840</code>; xem <a href="../kien_truc/03_address_space.html">Servers &amp; Gateway</a>.</p>
+
+<nav class="pager" aria-label="Pages"></nav>
+<footer>What Is OPC UA</footer>
+</main>
+</div>
+<script src="../assets/site.js"></script>
+<script src="../assets/noir.js"></script>
+<script src="../assets/diagram-view.js"></script>
+</body>
+</html>

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kiến trúc · SMT Line OPC UA + MES</title>
+<link rel="stylesheet" href="../assets/noir.css">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/arch.css">
+</head>
+<body data-root="../" data-page="kien_truc/kien_truc.html">
+<header class="top">
+  <div class="top-inner">
+    <div class="crumbs"><a href="../index.html">SMT Line OPC UA + MES</a></div>
+    <h1>Kiến trúc</h1>
+    <p class="summary">Demo được dựng thế nào: các phần, dữ liệu đi đâu, luồng nào làm gì.</p>
+    <div class="facts">
+      <span class="fact"><b>Trang</b> 9</span><span class="fact"><b>Updated</b> 2026-11-23</span>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+<aside class="side"></aside>
+<main>
+
+<dl class="kv">
+  <dt>Thuộc</dt><dd><a href="../index.html">SMT Line OPC UA + MES</a></dd>
+  <dt>Trang con</dt><dd><a href="../kien_truc/01_boi_canh.html">System Context</a> · <a href="../kien_truc/02_phan_tang.html">Layers & File Map</a> · <a href="../kien_truc/03_address_space.html">Servers & Gateway</a> · <a href="../kien_truc/04_mot_bo.html">Board Flow</a> · <a href="../kien_truc/05_pipeline.html">EAP / MES Pipeline</a> · <a href="../kien_truc/06_cfx.html">CFX Messages</a> · <a href="../kien_truc/07_database.html">Database & Reports</a> · <a href="../kien_truc/08_giao_dien.html">Four-Tab UI</a> · <a href="../kien_truc/09_gioi_han.html">Limits & Open Work</a></dd>
+</dl>
+<h2 id="tong-quan">Tổng quan</h2>
+<p>Chín trang về cách demo được dựng: bối cảnh, phân tầng, address space, mô phỏng bo, pipeline, tin nhắn CFX, database, giao diện và giới hạn.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Trang</th><th>Nội dung</th></tr></thead>
+<tbody>
+<tr><td class="nowrap"><a href="01_boi_canh.html"><strong>System Context</strong></a></td><td>Bối cảnh hệ thống: một tiến trình WPF chứa 8 server máy, gateway và EAP / MES, nói với nhau qua opc.tcp.</td></tr>
+<tr><td class="nowrap"><a href="02_phan_tang.html"><strong>Layers & File Map</strong></a></td><td>Phân tầng và bản đồ file: năm project, mỗi file làm gì, quy tắc giữ các tầng sạch.</td></tr>
+<tr><td class="nowrap"><a href="03_address_space.html"><strong>Servers & Gateway</strong></a></td><td>Mỗi máy một OPC UA server, gateway tùy chọn, hai cách EAP nối máy (Direct / Gateway), cây node của máy và của gateway, vì sao có Seq.</td></tr>
+<tr><td class="nowrap"><a href="04_mot_bo.html"><strong>Board Flow</strong></a></td><td>Một bo đi qua line: takt, tám trạm, quy tắc đạt, lỗi giả lập và alarm reflow.</td></tr>
+<tr><td class="nowrap"><a href="05_pipeline.html"><strong>EAP / MES Pipeline</strong></a></td><td>Hai hàng đợi, ba luồng: trigger, đọc dữ liệu, tin nhắn CFX, database và luật MES.</td></tr>
+<tr><td class="nowrap"><a href="06_cfx.html"><strong>CFX Messages</strong></a></td><td>Tin nhắn kiểu IPC-CFX mà EAP gửi cho MES: các trường, ví dụ một bo, và CFX thật khác gì.</td></tr>
+<tr><td class="nowrap"><a href="07_database.html"><strong>Database & Reports</strong></a></td><td>Schema SQLite, ghi trong transaction, các câu SQL cho yield, Pareto và truy xuất.</td></tr>
+<tr><td class="nowrap"><a href="08_giao_dien.html"><strong>Four-Tab UI</strong></a></td><td>CONNECTIONS gom mọi kết nối (kèm OPC UA BROWSER), rồi SMT LINE, EAP, MES theo chuỗi nhà máy; mỗi vùng hiện gì, lấy dữ liệu từ đâu.</td></tr>
+<tr><td class="nowrap"><a href="09_gioi_han.html"><strong>Limits & Open Work</strong></a></td><td>Demo khác hệ thống thật ở đâu, điều gì chưa kiểm chứng, hướng mở rộng.</td></tr>
+</tbody>
+</table></div>
+
+<nav class="pager" aria-label="Pages"></nav>
+<footer>Kiến trúc</footer>
+</main>
+</div>
+<script src="../assets/site.js"></script>
+<script src="../assets/noir.js"></script>
+<script src="../assets/diagram-view.js"></script>
+</body>
+</html>

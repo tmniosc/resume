@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Track-In / Track-Out Flow · SMT Line OPC UA + MES</title>
+<link rel="stylesheet" href="../assets/noir.css">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/arch.css">
+</head>
+<body data-root="../" data-page="nen_tang/04_luong_eap_mes.html">
+<header class="top">
+  <div class="top-inner">
+    <div class="crumbs"><a href="../index.html">SMT Line OPC UA + MES</a><span class="sep">/</span><a href="../nen_tang/nen_tang.html">Nền tảng</a></div>
+    <h1>Track-In / Track-Out Flow</h1>
+    <p class="summary">Một lot đi qua một máy: máy, EAP và MES hỏi đáp thế nào, với SECS/GEM và với demo này.</p>
+    <div class="facts">
+      <span class="fact"><b>Updated</b> 2026-11-23</span>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+<aside class="side"></aside>
+<main>
+
+<dl class="kv">
+  <dt>Thuộc</dt><dd><a href="../nen_tang/nen_tang.html">Nền tảng</a></dd>
+  <dt>Liên quan</dt><dd><a href="../nen_tang/03_eap.html">EAP</a> · <a href="../so_do_lop/02_mot_bo.html">One Board, End to End</a></dd>
+</dl>
+<h2 id="tong-quan">Tổng quan</h2>
+<p class="lede"><em>Một lot đi qua một máy: hỏi trước khi chạy, báo trong khi chạy, chốt khi xong.</em></p>
+<p>Đây là luồng điển hình ở nhà máy dùng SECS/GEM. Tên tin nhắn phía MES (TrackIn, UnitData, TrackOut) khác nhau tùy nhà máy;
+ý nghĩa thì giống nhau.</p>
+<figure class="diagram">
+<svg id="svg-trackinout" viewBox="0 0 880 622" role="img" aria-label="Sequence: operator scans the lot, EAP asks MES for track-in, MES checks route and returns the recipe, EAP selects the recipe and starts the machine, the machine reports events and data, EAP sends unit data and track-out to MES">
+<defs>
+  <marker id="svg-trackinout-dia" viewBox="0 0 16 10" refX="15" refY="5" markerWidth="14" markerHeight="9" orient="auto-start-reverse">
+    <path d="M1 5 L8 1 L15 5 L8 9 z" fill="currentColor"/></marker>
+  <marker id="svg-trackinout-tri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" orient="auto-start-reverse">
+    <path d="M1 1 L11 6 L1 11 z" fill="var(--bg)" stroke="currentColor"/></marker>
+  <marker id="svg-trackinout-ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M0 0 L10 5 L0 10 z" fill="currentColor"/></marker>
+  <marker id="svg-trackinout-open" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+    <path d="M0 0 L10 5 L0 10" fill="none" stroke="currentColor"/></marker>
+</defs>
+<g font-family="Google Sans, sans-serif" font-size="12">
+<rect x="28.0" y="16" width="194" height="42" fill="var(--surface-2)" stroke="currentColor"/>
+<text x="125.0" y="34" text-anchor="middle" font-weight="600" font-size="12.5" fill="currentColor">Operator</text>
+<text x="125.0" y="50" text-anchor="middle" font-size="10.5" fill="var(--ink-3)">scanner</text>
+<rect x="238.0" y="16" width="194" height="42" fill="var(--surface-2)" stroke="currentColor"/>
+<text x="335.0" y="34" text-anchor="middle" font-weight="600" font-size="12.5" fill="currentColor">Equipment</text>
+<text x="335.0" y="50" text-anchor="middle" font-size="10.5" fill="var(--ink-3)">AOI · SECS/GEM</text>
+<rect x="448.0" y="16" width="194" height="42" fill="var(--surface-2)" stroke="currentColor"/>
+<text x="545.0" y="34" text-anchor="middle" font-weight="600" font-size="12.5" fill="currentColor">EAP</text>
+<text x="545.0" y="50" text-anchor="middle" font-size="10.5" fill="var(--ink-3)">host</text>
+<rect x="658.0" y="16" width="194" height="42" fill="var(--surface-2)" stroke="currentColor"/>
+<text x="755.0" y="34" text-anchor="middle" font-weight="600" font-size="12.5" fill="currentColor">MES</text>
+<text x="755.0" y="50" text-anchor="middle" font-size="10.5" fill="var(--ink-3)">server</text>
+<rect x="30" y="504" width="820" height="94" fill="none" stroke="var(--rule-strong)" stroke-dasharray="4 3"/>
+<rect x="30" y="504" width="319.6" height="18" fill="var(--surface-2)" stroke="var(--rule-strong)"/>
+<text x="38" y="517" font-family="JetBrains Mono, monospace" font-size="10.5" fill="var(--ink-2)">alt: MES says NG (wrong route / lot on hold)</text>
+<line x1="125.0" y1="58" x2="125.0" y2="606" stroke="var(--rule-strong)" stroke-dasharray="3 4"/>
+<line x1="335.0" y1="58" x2="335.0" y2="606" stroke="var(--rule-strong)" stroke-dasharray="3 4"/>
+<line x1="545.0" y1="58" x2="545.0" y2="606" stroke="var(--rule-strong)" stroke-dasharray="3 4"/>
+<line x1="755.0" y1="58" x2="755.0" y2="606" stroke="var(--rule-strong)" stroke-dasharray="3 4"/>
+<path d="M125.0 92 L539.0 92" stroke="currentColor" stroke-width="1.2" fill="none" marker-end="url(#svg-trackinout-ar)"/>
+<text x="335.0" y="86" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11.5" fill="var(--ink)" paint-order="stroke" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round">scan lot / panel ID</text>
+<path d="M545.0 124 L749.0 124" stroke="currentColor" stroke-width="1.2" fill="none" marker-end="url(#svg-trackinout-ar)"/>
+<text x="650.0" y="118" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11.5" fill="var(--ink)" paint-order="stroke" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round">TrackIn request (lot, equipment)</text>
+<path d="M755.0 150 L729.0 150 L729.0 164 L753.0 164" stroke="currentColor" stroke-width="1.2" fill="none" marker-end="url(#svg-trackinout-ar)"/>
+<text x="723.0" y="158" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11.5" fill="var(--ink)" paint-order="stroke" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round">check route, hold, model, recipe</text>
+<path d="M755.0 192 L551.0 192" stroke="currentColor" stroke-width="1.2" stroke-dasharray="5 4" fill="none" marker-end="url(#svg-trackinout-open)"/>
+<text x="650.0" y="186" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11.5" fill="var(--ink)" paint-order="stroke" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round">OK + recipe name</text>
+<path d="M545.0 224 L341.0 224" stroke="currentColor" stroke-width="1.2" fill="none" marker-end="url(#svg-trackinout-ar)"/>
+<text x="440.0" y="218" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11.5" fill="var(--ink)" paint-order="stroke" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round">S2F41 PP-SELECT recipe</text>
+<path d="M335.0 256 L539.0 256" stroke="currentColor" stroke-width="1.2" stroke-dasharray="5 4" fill="none" marker-end="url(#svg-trackinout-open)"/>
+<text x="440.0" y="250" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11.5" fill="var(--ink)" paint-order="stroke" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round">S2F42 accepted</text>
+<path d="M545.0 288 L341.0 288" stroke="currentColor" stroke-width="1.2" fill="none" marker-end="url(#svg-trackinout-ar)"/>
+<text x="440.0" y="282" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11.5" fill="var(--ink)" paint-order="stroke" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round">S2F41 START</text>
+<path d="M335.0 320 L539.0 320" stroke="currentColor" stroke-width="1.2" stroke-dasharray="5 4" fill="none" marker-end="url(#svg-trackinout-open)"/>
+<text x="440.0" y="314" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11.5" fill="var(--ink)" paint-order="stroke" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round">S6F11 ProcessStarted</text>
+<path d="M335.0 352 L539.0 352" stroke="currentColor" stroke-width="1.2" stroke-dasharray="5 4" fill="none" marker-end="url(#svg-trackinout-open)"/>
+<text x="440.0" y="346" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11.5" fill="var(--ink)" paint-order="stroke" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round">S6F11 UnitDone + data (per board)</text>
+<path d="M545.0 384 L749.0 384" stroke="currentColor" stroke-width="1.2" fill="none" marker-end="url(#svg-trackinout-ar)"/>
+<text x="650.0" y="378" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11.5" fill="var(--ink)" paint-order="stroke" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round">UnitData message (serial, result, defects)</text>
+<path d="M335.0 416 L539.0 416" stroke="currentColor" stroke-width="1.2" stroke-dasharray="5 4" fill="none" marker-end="url(#svg-trackinout-open)"/>
+<text x="440.0" y="410" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11.5" fill="var(--ink)" paint-order="stroke" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round">S6F11 ProcessCompleted</text>
+<path d="M545.0 448 L749.0 448" stroke="currentColor" stroke-width="1.2" fill="none" marker-end="url(#svg-trackinout-ar)"/>
+<text x="650.0" y="442" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11.5" fill="var(--ink)" paint-order="stroke" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round">TrackOut (lot, counts)</text>
+<path d="M755.0 474 L729.0 474 L729.0 488 L753.0 488" stroke="currentColor" stroke-width="1.2" fill="none" marker-end="url(#svg-trackinout-ar)"/>
+<text x="723.0" y="482" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11.5" fill="var(--ink)" paint-order="stroke" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round">move lot to next operation</text>
+<path d="M755.0 538 L551.0 538" stroke="currentColor" stroke-width="1.2" stroke-dasharray="5 4" fill="none" marker-end="url(#svg-trackinout-open)"/>
+<text x="650.0" y="532" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11.5" fill="var(--ink)" paint-order="stroke" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round">TrackIn rejected + reason</text>
+<path d="M545.0 570 L341.0 570" stroke="currentColor" stroke-width="1.2" fill="none" marker-end="url(#svg-trackinout-ar)"/>
+<text x="440.0" y="564" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11.5" fill="var(--ink)" paint-order="stroke" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round">no START · show reason to operator</text>
+</g>
+</svg>
+<figcaption><b>Track-in → chạy → track-out.</b> MES quyết định có cho chạy hay không trước khi máy bắt đầu; EAP lo phần nói chuyện với máy.</figcaption>
+</figure>
+
+<h2 id="tung-buoc">Từng bước</h2>
+<ol>
+<li><b>Quét mã:</b> người vận hành (hoặc máy quét tự động) đọc mã lot / panel ở đầu máy.</li>
+<li><b>Track-in:</b> EAP hỏi MES. MES kiểm tra: lot có đúng công đoạn này không, có đang hold không, model và recipe là gì.</li>
+<li><b>Chọn recipe:</b> MES trả tên recipe; EAP ra lệnh cho máy chọn đúng chương trình (S2F41 PP-SELECT), hoặc gửi chương trình xuống (S7F3).</li>
+<li><b>Chạy:</b> EAP ra lệnh START. Máy báo sự kiện bắt đầu, rồi từng bo xong kèm dữ liệu (S6F11).</li>
+<li><b>Dữ liệu từng bo:</b> EAP đổi dữ liệu máy thành tin nhắn MES (serial, kết quả, mã lỗi) và gửi đi.</li>
+<li><b>Track-out:</b> máy báo xong lot; EAP báo MES số lượng đạt / hỏng; MES chuyển lot sang công đoạn tiếp.</li>
+<li><b>Bị từ chối:</b> nếu MES nói không (sai công đoạn, lot đang hold), EAP <b>không</b> ra lệnh START và báo lý do cho người vận hành. Đây là interlock.</li>
+</ol>
+
+<h2 id="so-voi-demo">So với demo</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Luồng thật (SECS/GEM)</th><th>Trong demo (OPC UA)</th></tr></thead>
+<tbody>
+<tr><td>S6F11 sự kiện + dữ liệu</td><td>Tag <code>Seq</code> đổi (subscription), rồi Read Serial / Result / số đo</td></tr>
+<tr><td>S5F1 alarm</td><td>Tag <code>Alarm.Active</code> và <code>Alarm.Message</code></td></tr>
+<tr><td>S2F41 START / STOP</td><td>Call <code>Start()</code> / <code>Stop()</code> trên từng máy</td></tr>
+<tr><td>Tin nhắn UnitData cho MES</td><td><code>CfxMessage</code> <code>UnitsProcessed</code> qua hàng đợi</td></tr>
+<tr><td>MES hold khi chất lượng xấu</td><td>Interlock 3 AOI NG liên tiếp → Stop</td></tr>
+<tr><td>Track-in có kiểm tra route / recipe</td><td><b>Chưa có</b></td></tr>
+<tr><td>Recipe theo model</td><td><b>Chưa có</b></td></tr>
+</tbody></table></div>
+
+<nav class="pager" aria-label="Pages"></nav>
+<footer>Track-In / Track-Out Flow</footer>
+</main>
+</div>
+<script src="../assets/site.js"></script>
+<script src="../assets/noir.js"></script>
+<script src="../assets/diagram-view.js"></script>
+</body>
+</html>

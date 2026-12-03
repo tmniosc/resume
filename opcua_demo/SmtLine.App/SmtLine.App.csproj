@@ -1,0 +1,18 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\SmtLine.Server\SmtLine.Server.csproj" />
+    <ProjectReference Include="..\Mes.Client\Mes.Client.csproj" />
+    <ProjectReference Include="..\OpcUa.Client\OpcUa.Client.csproj" />
+    <ProjectReference Include="..\SmtLine.Gateway\SmtLine.Gateway.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+
+</Project>

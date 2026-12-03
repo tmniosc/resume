@@ -1,0 +1,498 @@
+<UserControl x:Class="SmtLine.App.Views.ConnectionsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:views="clr-namespace:SmtLine.App.Views">
+  <!--
+    CONNECTIONS page: every connection of the demo in one place. DataContext is the MainViewModel:
+    the machine servers and the gateway come from Server, the EAP links from Client, the OPC UA browser from Browser.
+    Two sub-tabs: LINKS (machine servers, gateway, EAP) and OPC UA BROWSER (connect to any server and browse it).
+  -->
+  <UserControl.Resources>
+    <!-- a lamp: green while its Tag is true, grey otherwise -->
+    <Style x:Key="Dot" TargetType="Ellipse">
+      <Setter Property="Width" Value="10" />
+      <Setter Property="Height" Value="10" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Fill" Value="{StaticResource IdleBg}" />
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="True">
+          <Setter Property="Fill" Value="{StaticResource PassBg}" />
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+    <Style x:Key="Head" TargetType="TextBlock" BasedOn="{StaticResource Caption}">
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style x:Key="SubTab" TargetType="TabItem">
+      <Setter Property="Foreground" Value="{StaticResource Muted}" />
+      <Setter Property="FontSize" Value="11.5" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="TabItem">
+            <Border x:Name="Tab" Padding="14,6" Margin="0,0,4,0" Background="Transparent" BorderBrush="Transparent" BorderThickness="0,0,0,2">
+              <ContentPresenter ContentSource="Header" VerticalAlignment="Center" />
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Tab" Property="Background" Value="{StaticResource Panel2}" />
+              </Trigger>
+              <Trigger Property="IsSelected" Value="True">
+                <Setter TargetName="Tab" Property="BorderBrush" Value="{StaticResource IndicatorOn}" />
+                <Setter Property="Foreground" Value="{StaticResource Fg}" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <!-- diagram: a wire is solid grey (not linked) until its Tag is true, then solid green (linked) -->
+    <Style x:Key="Wire" TargetType="Line">
+      <Setter Property="Stroke" Value="#C3C9D1" />
+      <Setter Property="StrokeThickness" Value="2" />
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="True">
+          <Setter Property="Stroke" Value="{StaticResource PassBg}" />
+          <Setter Property="StrokeThickness" Value="3" />
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+    <!-- bent (right-angle) wire for the fan-in buses: solid grey (not linked) or solid green (linked) -->
+    <Style x:Key="WireBent" TargetType="Polyline">
+      <Setter Property="Stroke" Value="#C3C9D1" />
+      <Setter Property="StrokeThickness" Value="2" />
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="True">
+          <Setter Property="Stroke" Value="{StaticResource PassBg}" />
+          <Setter Property="StrokeThickness" Value="3" />
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+    <Style x:Key="Node" TargetType="Border">
+      <Setter Property="Background" Value="{StaticResource Panel}" />
+      <Setter Property="BorderBrush" Value="#C3C9D1" />
+      <Setter Property="BorderThickness" Value="2" />
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="True">
+          <Setter Property="BorderBrush" Value="{StaticResource PassBg}" />
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+  </UserControl.Resources>
+
+  <TabControl Background="Transparent" BorderThickness="0" Padding="0">
+    <TabControl.Template>
+      <ControlTemplate TargetType="TabControl">
+        <Grid>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+          </Grid.RowDefinitions>
+          <Border BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="12,4,12,0">
+            <TabPanel IsItemsHost="True" />
+          </Border>
+          <ContentPresenter x:Name="PART_SelectedContentHost" Grid.Row="1" ContentSource="SelectedContent" />
+        </Grid>
+      </ControlTemplate>
+    </TabControl.Template>
+
+    <TabItem Header="LINKS" Style="{StaticResource SubTab}">
+      <!-- tall window: the page fills it and TOPOLOGY takes the spare height.
+           short window: the page scrolls instead of squeezing TOPOLOGY to nothing (height = viewport, never below MinHeight) -->
+      <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+        <Border Padding="12,8,12,12" MinHeight="920"
+                Height="{Binding ViewportHeight, RelativeSource={RelativeSource AncestorType=ScrollViewer}}">
+        <Grid>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="160" />
+          </Grid.RowDefinitions>
+
+          <!-- the chain: machines -> gateway -> EAP -> MES -->
+          <Grid Grid.Row="0" Margin="0,0,0,10">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" /><ColumnDefinition Width="36" />
+              <ColumnDefinition Width="*" /><ColumnDefinition Width="36" />
+              <ColumnDefinition Width="*" /><ColumnDefinition Width="36" />
+              <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Border Grid.Column="0" Style="{StaticResource Card}">
+              <StackPanel>
+                <StackPanel Orientation="Horizontal">
+                  <Ellipse Style="{StaticResource Dot}" Tag="{Binding Server.IsRunning}" Margin="0,0,8,0" />
+                  <TextBlock Text="MACHINE SERVERS" Style="{StaticResource Head}" />
+                </StackPanel>
+                <TextBlock Text="{Binding Server.ServersOnline}" Style="{StaticResource BigValue}" />
+                <TextBlock Text="one per machine · :4841 - :4848" Style="{StaticResource Caption}" />
+              </StackPanel>
+            </Border>
+            <TextBlock Grid.Column="1" Text="→" FontSize="22" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{StaticResource Muted}" />
+            <Border Grid.Column="2" Style="{StaticResource Card}">
+              <StackPanel>
+                <StackPanel Orientation="Horizontal">
+                  <Ellipse Style="{StaticResource Dot}" Tag="{Binding Server.GatewayRunning}" Margin="0,0,8,0" />
+                  <TextBlock Text="GATEWAY" Style="{StaticResource Head}" />
+                </StackPanel>
+                <TextBlock Text="{Binding Server.GatewayLinks}" Style="{StaticResource BigValue}" />
+                <TextBlock Text="machines linked · :4840 · only in Gateway mode" Style="{StaticResource Caption}" />
+              </StackPanel>
+            </Border>
+            <TextBlock Grid.Column="3" Text="→" FontSize="22" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{StaticResource Muted}" />
+            <Border Grid.Column="4" Style="{StaticResource Card}">
+              <StackPanel>
+                <StackPanel Orientation="Horizontal">
+                  <Ellipse Style="{StaticResource Dot}" Tag="{Binding Client.IsConnected}" Margin="0,0,8,0" />
+                  <TextBlock Text="EAP" Style="{StaticResource Head}" />
+                </StackPanel>
+                <TextBlock Text="{Binding Client.OnlineText}" Style="{StaticResource BigValue}" />
+                <TextBlock Text="{Binding Client.ModeText}" Style="{StaticResource Caption}" />
+              </StackPanel>
+            </Border>
+            <TextBlock Grid.Column="5" Text="→" FontSize="22" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{StaticResource Muted}" />
+            <Border Grid.Column="6" Style="{StaticResource Card}">
+              <StackPanel>
+                <StackPanel Orientation="Horizontal">
+                  <Ellipse Style="{StaticResource Dot}" Tag="{Binding Client.IsConnected}" Margin="0,0,8,0" />
+                  <TextBlock Text="MES" Style="{StaticResource Head}" />
+                </StackPanel>
+                <TextBlock Text="{Binding Client.Yield}" Style="{StaticResource BigValue}" />
+                <TextBlock Text="yield · SQLite mes.db" Style="{StaticResource Caption}" />
+              </StackPanel>
+            </Border>
+          </Grid>
+
+          <!-- the three things to start and stop -->
+          <Grid Grid.Row="1" Margin="0,0,0,10">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="1.6*" />
+              <ColumnDefinition Width="0.9*" />
+              <ColumnDefinition Width="1*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- machine servers -->
+            <Border Grid.Column="0" Style="{StaticResource Card}" Margin="0,0,10,0">
+              <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Text="MACHINE SERVERS · ONE OPC UA SERVER PER MACHINE" Style="{StaticResource CardTitle}" />
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,10">
+                  <Button Content="Start Server" Command="{Binding Server.StartCommand}" Style="{StaticResource PrimaryButton}" MinWidth="120"
+                          ToolTip="Start the line and the 8 machine servers (and the gateway, when the EAP option is Gateway)" />
+                  <Button Content="Stop Server" Command="{Binding Server.StopCommand}" MinWidth="110" />
+                  <StackPanel VerticalAlignment="Center" Margin="10,0,0,0">
+                    <TextBlock Text="Sessions" Style="{StaticResource Caption}" />
+                    <TextBlock Text="{Binding Server.Sessions}" FontWeight="SemiBold" />
+                  </StackPanel>
+                </StackPanel>
+                <Grid DockPanel.Dock="Top" Margin="0,0,0,4">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="18" /><ColumnDefinition Width="88" /><ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="54" /><ColumnDefinition Width="80" /><ColumnDefinition Width="68" />
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Grid.Column="1" Text="Machine" Style="{StaticResource Head}" />
+                  <TextBlock Grid.Column="2" Text="Endpoint" Style="{StaticResource Head}" />
+                  <TextBlock Grid.Column="3" Text="Sessions" Style="{StaticResource Head}" />
+                  <TextBlock Grid.Column="4" Text="Machine" Style="{StaticResource Head}" />
+                  <TextBlock Grid.Column="5" Text="Server" Style="{StaticResource Head}" />
+                </Grid>
+                <ItemsControl ItemsSource="{Binding Server.Stations}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <Grid Margin="0,3">
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="18" /><ColumnDefinition Width="88" /><ColumnDefinition Width="*" />
+                          <ColumnDefinition Width="54" /><ColumnDefinition Width="80" /><ColumnDefinition Width="68" />
+                        </Grid.ColumnDefinitions>
+                        <Ellipse Style="{StaticResource Dot}" Tag="{Binding Online}" />
+                        <TextBlock Grid.Column="1" Text="{Binding Name}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="2" Text="{Binding Url}" FontFamily="{StaticResource Mono}" FontSize="11" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding Url}" />
+                        <TextBlock Grid.Column="3" Text="{Binding Sessions}" VerticalAlignment="Center" />
+                        <Border Grid.Column="4" Style="{StaticResource Badge}" Tag="{Binding MachineStatus}" MinWidth="72" Padding="4,1" HorizontalAlignment="Left">
+                          <TextBlock Text="{Binding MachineStatus}" Style="{StaticResource BadgeText}" FontSize="10" />
+                        </Border>
+                        <CheckBox Grid.Column="5" Content="Online" IsChecked="{Binding Online}" VerticalAlignment="Center"
+                                  ToolTip="Untick to take this machine's server off the network (like pulling the cable); the machine keeps running" />
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </DockPanel>
+            </Border>
+
+            <!-- gateway -->
+            <Grid Grid.Column="1" Margin="0,0,10,0">
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+              </Grid.RowDefinitions>
+              <Border Grid.Row="0" Grid.RowSpan="2" Style="{StaticResource Card}">
+                <StackPanel>
+                  <TextBlock Text="GATEWAY · GATHERS THE 8 MACHINES" Style="{StaticResource CardTitle}" />
+                  <TextBlock Text="Runs only when the EAP option is Gateway" Style="{StaticResource Caption}" Margin="0,0,0,4" />
+                  <TextBlock Text="{Binding Server.GatewayUrl}" FontFamily="{StaticResource Mono}" FontSize="11.5" />
+                  <TextBlock Text="{Binding Server.GatewayText}" Style="{StaticResource Caption}" Margin="0,0,0,6" />
+                  <TextBlock Text="Gateway's link to each machine" Style="{StaticResource Head}" Margin="0,0,0,2" />
+                  <ItemsControl ItemsSource="{Binding Server.Stations}">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate><UniformGrid Columns="2" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate>
+                        <StackPanel Orientation="Horizontal" Margin="0,2">
+                          <Ellipse Style="{StaticResource Dot}" Tag="{Binding GatewayLinked}" Margin="0,0,6,0" />
+                          <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                        </StackPanel>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </Border>
+            </Grid>
+
+            <!-- EAP -->
+            <Border Grid.Column="2" Style="{StaticResource Card}">
+              <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Text="EAP · LINKS TO THE MACHINES" Style="{StaticResource CardTitle}" />
+                <WrapPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+                  <ComboBox ItemsSource="{Binding Client.Modes}" SelectedIndex="{Binding Client.ModeIndex}" IsEnabled="{Binding Client.CanChangeMode}"
+                            MinWidth="170" Margin="0,0,8,6"
+                            ToolTip="Direct: one OPC UA session per machine server, no gateway. Gateway: the gateway runs and the EAP opens one session to it." />
+                  <Button Content="Connect" Command="{Binding Client.ConnectCommand}" Style="{StaticResource PrimaryButton}" />
+                  <Button Content="Disconnect" Command="{Binding Client.DisconnectCommand}" />
+                </WrapPanel>
+                <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                  <StackPanel Margin="0,0,20,0">
+                    <TextBlock Text="LINE" Style="{StaticResource Caption}" />
+                    <Border Style="{StaticResource Badge}" Tag="{Binding Client.LineStatus}" HorizontalAlignment="Left" MinWidth="80" Padding="6,2">
+                      <TextBlock Text="{Binding Client.LineStatus}" Style="{StaticResource BadgeText}" FontSize="11" />
+                    </Border>
+                  </StackPanel>
+                  <StackPanel Margin="0,0,20,0">
+                    <TextBlock Text="SECURITY" Style="{StaticResource Caption}" />
+                    <TextBlock Text="{Binding Client.SecurityText}" FontWeight="SemiBold" />
+                  </StackPanel>
+                  <StackPanel>
+                    <TextBlock Text="USER" Style="{StaticResource Caption}" />
+                    <TextBlock Text="{Binding Client.UserText}" FontWeight="SemiBold" />
+                  </StackPanel>
+                </WrapPanel>
+                <TextBlock DockPanel.Dock="Top" Text="What the EAP reaches" Style="{StaticResource Head}" Margin="0,0,0,4" />
+                <ItemsControl ItemsSource="{Binding Client.Machines}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <StackPanel Orientation="Horizontal" Margin="0,3">
+                        <Ellipse Style="{StaticResource Dot}" Tag="{Binding Online}" Margin="0,0,8,0" />
+                        <TextBlock Text="{Binding Name}" Width="95" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <Border Style="{StaticResource Badge}" Tag="{Binding Status}" MinWidth="72" Padding="4,1">
+                          <TextBlock Text="{Binding Status}" Style="{StaticResource BadgeText}" FontSize="10" />
+                        </Border>
+                      </StackPanel>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </DockPanel>
+            </Border>
+          </Grid>
+
+          <!-- what happened: the servers' log and the EAP's log -->
+          <!-- live diagram of the chosen path: green = connected, grey = not -->
+          <Border Grid.Row="2" Style="{StaticResource Card}" Margin="0,0,0,10">
+            <DockPanel>
+                    <Grid DockPanel.Dock="Top">
+                <TextBlock Text="TOPOLOGY · FOLLOWS THE EAP OPTION (DIRECT / GATEWAY)" Style="{StaticResource CardTitle}" />
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                  <Line X1="0" Y1="7" X2="26" Y2="7" Stroke="{StaticResource PassBg}" StrokeThickness="3" Margin="0,0,6,0" />
+                  <TextBlock Text="connected" Style="{StaticResource Caption}" Margin="0,0,14,0" />
+                  <Line X1="0" Y1="7" X2="26" Y2="7" Stroke="#C3C9D1" StrokeThickness="2" Margin="0,0,6,0" />
+                  <TextBlock Text="not connected" Style="{StaticResource Caption}" />
+                </StackPanel>
+                    </Grid>
+                    <Viewbox Stretch="Uniform" StretchDirection="Both">
+                <Grid>
+                  <Canvas Width="1400" Height="250" Visibility="{Binding Client.IsDirectMode, Converter={StaticResource BoolToVis}}">
+                    <Polyline Points="95,56 95,136 638,136 638,172" Style="{StaticResource WireBent}" Tag="{Binding Client.Machines[0].DirectLink}" />
+                    <Border Canvas.Left="20" Canvas.Top="10" Width="150" Height="46" Style="{StaticResource Node}" Tag="{Binding Server.Stations[0].Online}">
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                  <TextBlock Text="Printer" FontWeight="Bold" FontSize="14" HorizontalAlignment="Center" />
+                  <TextBlock Text=":4841" Style="{StaticResource Caption}" HorizontalAlignment="Center" />
+                </StackPanel>
+                    </Border>
+                    <Polyline Points="267,56 267,124 650,124 650,172" Style="{StaticResource WireBent}" Tag="{Binding Client.Machines[1].DirectLink}" />
+                    <Border Canvas.Left="192" Canvas.Top="10" Width="150" Height="46" Style="{StaticResource Node}" Tag="{Binding Server.Stations[1].Online}">
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                  <TextBlock Text="SPI" FontWeight="Bold" FontSize="14" HorizontalAlignment="Center" />
+                  <TextBlock Text=":4842" Style="{StaticResource Caption}" HorizontalAlignment="Center" />
+                </StackPanel>
+                    </Border>
+                    <Polyline Points="439,56 439,112 662,112 662,172" Style="{StaticResource WireBent}" Tag="{Binding Client.Machines[2].DirectLink}" />
+                    <Border Canvas.Left="364" Canvas.Top="10" Width="150" Height="46" Style="{StaticResource Node}" Tag="{Binding Server.Stations[2].Online}">
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                  <TextBlock Text="Mounter" FontWeight="Bold" FontSize="14" HorizontalAlignment="Center" />
+                  <TextBlock Text=":4843" Style="{StaticResource Caption}" HorizontalAlignment="Center" />
+                </StackPanel>
+                    </Border>
+                    <Polyline Points="611,56 611,100 674,100 674,172" Style="{StaticResource WireBent}" Tag="{Binding Client.Machines[3].DirectLink}" />
+                    <Border Canvas.Left="536" Canvas.Top="10" Width="150" Height="46" Style="{StaticResource Node}" Tag="{Binding Server.Stations[3].Online}">
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                  <TextBlock Text="Reflow" FontWeight="Bold" FontSize="14" HorizontalAlignment="Center" />
+                  <TextBlock Text=":4844" Style="{StaticResource Caption}" HorizontalAlignment="Center" />
+                </StackPanel>
+                    </Border>
+                    <Polyline Points="783,56 783,100 686,100 686,172" Style="{StaticResource WireBent}" Tag="{Binding Client.Machines[4].DirectLink}" />
+                    <Border Canvas.Left="708" Canvas.Top="10" Width="150" Height="46" Style="{StaticResource Node}" Tag="{Binding Server.Stations[4].Online}">
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                  <TextBlock Text="AOI" FontWeight="Bold" FontSize="14" HorizontalAlignment="Center" />
+                  <TextBlock Text=":4845" Style="{StaticResource Caption}" HorizontalAlignment="Center" />
+                </StackPanel>
+                    </Border>
+                    <Polyline Points="955,56 955,112 698,112 698,172" Style="{StaticResource WireBent}" Tag="{Binding Client.Machines[5].DirectLink}" />
+                    <Border Canvas.Left="880" Canvas.Top="10" Width="150" Height="46" Style="{StaticResource Node}" Tag="{Binding Server.Stations[5].Online}">
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                  <TextBlock Text="ICT" FontWeight="Bold" FontSize="14" HorizontalAlignment="Center" />
+                  <TextBlock Text=":4846" Style="{StaticResource Caption}" HorizontalAlignment="Center" />
+                </StackPanel>
+                    </Border>
+                    <Polyline Points="1127,56 1127,124 710,124 710,172" Style="{StaticResource WireBent}" Tag="{Binding Client.Machines[6].DirectLink}" />
+                    <Border Canvas.Left="1052" Canvas.Top="10" Width="150" Height="46" Style="{StaticResource Node}" Tag="{Binding Server.Stations[6].Online}">
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                  <TextBlock Text="Programming" FontWeight="Bold" FontSize="14" HorizontalAlignment="Center" />
+                  <TextBlock Text=":4847" Style="{StaticResource Caption}" HorizontalAlignment="Center" />
+                </StackPanel>
+                    </Border>
+                    <Polyline Points="1299,56 1299,136 722,136 722,172" Style="{StaticResource WireBent}" Tag="{Binding Client.Machines[7].DirectLink}" />
+                    <Border Canvas.Left="1224" Canvas.Top="10" Width="150" Height="46" Style="{StaticResource Node}" Tag="{Binding Server.Stations[7].Online}">
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                  <TextBlock Text="FCT" FontWeight="Bold" FontSize="14" HorizontalAlignment="Center" />
+                  <TextBlock Text=":4848" Style="{StaticResource Caption}" HorizontalAlignment="Center" />
+                </StackPanel>
+                    </Border>
+                    <TextBlock Canvas.Left="40" Canvas.Top="152" Text="8 OPC UA sessions, one per machine" Style="{StaticResource Caption}" />
+                    <Border Canvas.Left="560" Canvas.Top="172" Width="240" Height="56" Style="{StaticResource Node}" Tag="{Binding Client.IsConnected}">
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                  <TextBlock Text="EAP" FontWeight="Bold" FontSize="14" HorizontalAlignment="Center" />
+                  <TextBlock Text="{Binding Client.OnlineText}" Style="{StaticResource Caption}" HorizontalAlignment="Center" />
+                </StackPanel>
+                    </Border>
+                    <Line X1="800" Y1="200" X2="1000" Y2="200" Style="{StaticResource Wire}" Tag="{Binding Client.IsConnected}" />
+                    <TextBlock Canvas.Left="860" Canvas.Top="180" Text="CFX messages" Style="{StaticResource Caption}" />
+                    <Border Canvas.Left="1000" Canvas.Top="172" Width="180" Height="56" Style="{StaticResource Node}" Tag="{Binding Client.IsConnected}">
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                  <TextBlock Text="MES" FontWeight="Bold" FontSize="14" HorizontalAlignment="Center" />
+                  <TextBlock Text="SQLite mes.db" Style="{StaticResource Caption}" HorizontalAlignment="Center" />
+                </StackPanel>
+                    </Border>
+                  </Canvas>
+                  <Canvas Width="1400" Height="250" Visibility="{Binding Client.IsGatewayMode, Converter={StaticResource BoolToVis}}">
+                    <Polyline Points="95,56 95,136 538,136 538,172" Style="{StaticResource WireBent}" Tag="{Binding Server.Stations[0].GatewayLinked}" />
+                    <Border Canvas.Left="20" Canvas.Top="10" Width="150" Height="46" Style="{StaticResource Node}" Tag="{Binding Server.Stations[0].Online}">
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                  <TextBlock Text="Printer" FontWeight="Bold" FontSize="14" HorizontalAlignment="Center" />
+                  <TextBlock Text=":4841" Style="{StaticResource Caption}" HorizontalAlignment="Center" />
+                </StackPanel>
+                    </Border>
+                    <Polyline Points="267,56 267,124 550,124 550,172" Style="{StaticResource WireBent}" Tag="{Binding Server.Stations[1].GatewayLinked}" />
+                    <Border Canvas.Left="192" Canvas.Top="10" Width="150" Height="46" Style="{StaticResource Node}" Tag="{Binding Server.Stations[1].Online}">
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                  <TextBlock Text="SPI" FontWeight="Bold" FontSize="14" HorizontalAlignment="Center" />
+                  <TextBlock Text=":4842" Style="{StaticResource Caption}" HorizontalAlignment="Center" />
+                </StackPanel>
+                    </Border>
+                    <Polyline Points="439,56 439,112 562,112 562,172" Style="{StaticResource WireBent}" Tag="{Binding Server.Stations[2].GatewayLinked}" />
+                    <Border Canvas.Left="364" Canvas.Top="10" Width="150" Height="46" Style="{StaticResource Node}" Tag="{Binding Server.Stations[2].Online}">
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                  <TextBlock Text="Mounter" FontWeight="Bold" FontSize="14" HorizontalAlignment="Center" />
+                  <TextBlock Text=":4843" Style="{StaticResource Caption}" HorizontalAlignment="Center" />
+                </StackPanel>
+                    </Border>
+                    <Polyline Points="611,56 611,88 574,88 574,172" Style="{StaticResource WireBent}" Tag="{Binding Server.Stations[3].GatewayLinked}" />
+                    <Border Canvas.Left="536" Canvas.Top="10" Width="150" Height="46" Style="{StaticResource Node}" Tag="{Binding Server.Stations[3].Online}">
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                  <TextBlock Text="Reflow" FontWeight="Bold" FontSize="14" HorizontalAlignment="Center" />
+                  <TextBlock Text=":4844" Style="{StaticResource Caption}" HorizontalAlignment="Center" />
+                </StackPanel>
+                    </Border>
+                    <Polyline Points="783,56 783,100 586,100 586,172" Style="{StaticResource WireBent}" Tag="{Binding Server.Stations[4].GatewayLinked}" />
+                    <Border Canvas.Left="708" Canvas.Top="10" Width="150" Height="46" Style="{StaticResource Node}" Tag="{Binding Server.Stations[4].Online}">
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                  <TextBlock Text="AOI" FontWeight="Bold" FontSize="14" HorizontalAlignment="Center" />
+                  <TextBlock Text=":4845" Style="{StaticResource Caption}" HorizontalAlignment="Center" />
+                </StackPanel>
+                    </Border>
+                    <Polyline Points="955,56 955,112 598,112 598,172" Style="{StaticResource WireBent}" Tag="{Binding Server.Stations[5].GatewayLinked}" />
+                    <Border Canvas.Left="880" Canvas.Top="10" Width="150" Height="46" Style="{StaticResource Node}" Tag="{Binding Server.Stations[5].Online}">
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                  <TextBlock Text="ICT" FontWeight="Bold" FontSize="14" HorizontalAlignment="Center" />
+                  <TextBlock Text=":4846" Style="{StaticResource Caption}" HorizontalAlignment="Center" />
+                </StackPanel>
+                    </Border>
+                    <Polyline Points="1127,56 1127,124 610,124 610,172" Style="{StaticResource WireBent}" Tag="{Binding Server.Stations[6].GatewayLinked}" />
+                    <Border Canvas.Left="1052" Canvas.Top="10" Width="150" Height="46" Style="{StaticResource Node}" Tag="{Binding Server.Stations[6].Online}">
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                  <TextBlock Text="Programming" FontWeight="Bold" FontSize="14" HorizontalAlignment="Center" />
+                  <TextBlock Text=":4847" Style="{StaticResource Caption}" HorizontalAlignment="Center" />
+                </StackPanel>
+                    </Border>
+                    <Polyline Points="1299,56 1299,136 622,136 622,172" Style="{StaticResource WireBent}" Tag="{Binding Server.Stations[7].GatewayLinked}" />
+                    <Border Canvas.Left="1224" Canvas.Top="10" Width="150" Height="46" Style="{StaticResource Node}" Tag="{Binding Server.Stations[7].Online}">
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                  <TextBlock Text="FCT" FontWeight="Bold" FontSize="14" HorizontalAlignment="Center" />
+                  <TextBlock Text=":4848" Style="{StaticResource Caption}" HorizontalAlignment="Center" />
+                </StackPanel>
+                    </Border>
+                    <TextBlock Canvas.Left="40" Canvas.Top="152" Text="8 sessions, gateway to each machine" Style="{StaticResource Caption}" />
+                    <Border Canvas.Left="470" Canvas.Top="172" Width="220" Height="56" Style="{StaticResource Node}" Tag="{Binding Server.GatewayRunning}">
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                  <TextBlock Text="Gateway :4840" FontWeight="Bold" FontSize="14" HorizontalAlignment="Center" />
+                  <TextBlock Text="{Binding Server.GatewayLinks}" Style="{StaticResource Caption}" HorizontalAlignment="Center" />
+                </StackPanel>
+                    </Border>
+                    <Line X1="690" Y1="200" X2="840" Y2="200" Style="{StaticResource Wire}" Tag="{Binding Client.ViaGateway}" />
+                    <TextBlock Canvas.Left="728" Canvas.Top="180" Text="1 session" Style="{StaticResource Caption}" />
+                    <Border Canvas.Left="840" Canvas.Top="172" Width="200" Height="56" Style="{StaticResource Node}" Tag="{Binding Client.IsConnected}">
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                  <TextBlock Text="EAP" FontWeight="Bold" FontSize="14" HorizontalAlignment="Center" />
+                  <TextBlock Text="{Binding Client.OnlineText}" Style="{StaticResource Caption}" HorizontalAlignment="Center" />
+                </StackPanel>
+                    </Border>
+                    <Line X1="1040" Y1="200" X2="1160" Y2="200" Style="{StaticResource Wire}" Tag="{Binding Client.IsConnected}" />
+                    <TextBlock Canvas.Left="1062" Canvas.Top="180" Text="CFX messages" Style="{StaticResource Caption}" />
+                    <Border Canvas.Left="1160" Canvas.Top="172" Width="180" Height="56" Style="{StaticResource Node}" Tag="{Binding Client.IsConnected}">
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                  <TextBlock Text="MES" FontWeight="Bold" FontSize="14" HorizontalAlignment="Center" />
+                  <TextBlock Text="SQLite mes.db" Style="{StaticResource Caption}" HorizontalAlignment="Center" />
+                </StackPanel>
+                    </Border>
+                  </Canvas>
+                </Grid>
+                    </Viewbox>
+            </DockPanel>
+          </Border>
+
+          <Grid Grid.Row="3">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Border Grid.Column="0" Style="{StaticResource Card}" Margin="0,0,10,0">
+              <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Text="SERVER LOG · MACHINES AND GATEWAY" Style="{StaticResource CardTitle}" />
+                <ListBox ItemsSource="{Binding Server.Log}" Style="{StaticResource LogList}" />
+              </DockPanel>
+            </Border>
+            <Border Grid.Column="1" Style="{StaticResource Card}">
+              <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Text="EAP LOG · LINKS, CALLS" Style="{StaticResource CardTitle}" />
+                <ListBox ItemsSource="{Binding Client.EapLog}" Style="{StaticResource LogList}" />
+              </DockPanel>
+            </Border>
+          </Grid>
+        </Grid>
+        </Border>
+      </ScrollViewer>
+    </TabItem>
+
+    <TabItem Header="OPC UA BROWSER" Style="{StaticResource SubTab}">
+      <views:BrowserView DataContext="{Binding Browser}" />
+    </TabItem>
+  </TabControl>
+</UserControl>

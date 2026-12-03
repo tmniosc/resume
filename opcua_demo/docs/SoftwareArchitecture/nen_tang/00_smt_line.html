@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SMT Line Process · SMT Line OPC UA + MES</title>
+<link rel="stylesheet" href="../assets/noir.css">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/arch.css">
+</head>
+<body data-root="../" data-page="nen_tang/00_smt_line.html">
+<header class="top">
+  <div class="top-inner">
+    <div class="crumbs"><a href="../index.html">SMT Line OPC UA + MES</a><span class="sep">/</span><a href="../nen_tang/nen_tang.html">Nền tảng</a></div>
+    <h1>SMT Line Process</h1>
+    <p class="summary">Các công đoạn của một line SMT, từ in kem hàn tới test chức năng: mỗi công đoạn làm gì, kiểm tra gì.</p>
+    <div class="facts">
+      <span class="fact"><b>Updated</b> 2026-11-23</span>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+<aside class="side"></aside>
+<main>
+
+<dl class="kv">
+  <dt>Thuộc</dt><dd><a href="../nen_tang/nen_tang.html">Nền tảng</a></dd>
+  <dt>Liên quan</dt><dd><a href="../nen_tang/02_mes.html">MES</a> · <a href="../kien_truc/04_mot_bo.html">Board Flow</a></dd>
+</dl>
+<h2 id="tong-quan">Tổng quan</h2>
+<p class="lede"><em>Line SMT gắn linh kiện dán lên bo trần, hàn chết, rồi kiểm tra từ ngoài vào trong.</em></p>
+<p><b>SMT</b> (Surface Mount Technology) là cách lắp ráp linh kiện dán bề mặt lên bo mạch. Bo trần (PCB)
+đi vào đầu line; cuối line ra <b>PCBA</b>, bo đã gắn linh kiện và đã test.</p>
+<figure class="diagram">
+<svg viewBox="0 0 912 190" role="img" aria-label="SMT line: printer, SPI, mounter, reflow, AOI, ICT, programming, FCT; the demo simulates SPI, mounter, reflow and AOI">
+<defs>
+  <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M0 0 L10 5 L0 10 z" fill="currentColor"/>
+  </marker>
+  <marker id="ar-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M0 0 L10 5 L0 10 z" fill="#ffffff"/>
+  </marker>
+</defs>
+<g font-family="Google Sans, sans-serif" font-size="12.5">
+<rect x="14" y="50" width="100" height="56" fill="var(--surface-2)" stroke="var(--accent)" stroke-width="2"/>
+<text x="64.0" y="75.0" text-anchor="middle" font-weight="600" fill="currentColor">Printer</text>
+<text x="64.0" y="92.0" text-anchor="middle" fill="var(--ink-2)" font-size="11">solder paste</text>
+<path d="M114 78 L126 78" stroke="currentColor" stroke-width="1.4" fill="none" marker-end="url(#ar)"/>
+<rect x="126" y="50" width="100" height="56" fill="var(--surface-2)" stroke="var(--accent)" stroke-width="2"/>
+<text x="176.0" y="75.0" text-anchor="middle" font-weight="600" fill="currentColor">SPI</text>
+<text x="176.0" y="92.0" text-anchor="middle" fill="var(--ink-2)" font-size="11">paste 3D check</text>
+<path d="M226 78 L238 78" stroke="currentColor" stroke-width="1.4" fill="none" marker-end="url(#ar)"/>
+<rect x="238" y="50" width="100" height="56" fill="var(--surface-2)" stroke="var(--accent)" stroke-width="2"/>
+<text x="288.0" y="75.0" text-anchor="middle" font-weight="600" fill="currentColor">Mounter</text>
+<text x="288.0" y="92.0" text-anchor="middle" fill="var(--ink-2)" font-size="11">pick &amp; place</text>
+<path d="M338 78 L350 78" stroke="currentColor" stroke-width="1.4" fill="none" marker-end="url(#ar)"/>
+<rect x="350" y="50" width="100" height="56" fill="var(--surface-2)" stroke="var(--accent)" stroke-width="2"/>
+<text x="400.0" y="75.0" text-anchor="middle" font-weight="600" fill="currentColor">Reflow</text>
+<text x="400.0" y="92.0" text-anchor="middle" fill="var(--ink-2)" font-size="11">oven</text>
+<path d="M450 78 L462 78" stroke="currentColor" stroke-width="1.4" fill="none" marker-end="url(#ar)"/>
+<rect x="462" y="50" width="100" height="56" fill="var(--surface-2)" stroke="var(--accent)" stroke-width="2"/>
+<text x="512.0" y="75.0" text-anchor="middle" font-weight="600" fill="currentColor">AOI</text>
+<text x="512.0" y="92.0" text-anchor="middle" fill="var(--ink-2)" font-size="11">optical check</text>
+<path d="M562 78 L574 78" stroke="currentColor" stroke-width="1.4" fill="none" marker-end="url(#ar)"/>
+<rect x="574" y="50" width="100" height="56" fill="var(--surface-2)" stroke="var(--accent)" stroke-width="2"/>
+<text x="624.0" y="75.0" text-anchor="middle" font-weight="600" fill="currentColor">ICT</text>
+<text x="624.0" y="92.0" text-anchor="middle" fill="var(--ink-2)" font-size="11">in-circuit test</text>
+<path d="M674 78 L686 78" stroke="currentColor" stroke-width="1.4" fill="none" marker-end="url(#ar)"/>
+<rect x="686" y="50" width="100" height="56" fill="var(--surface-2)" stroke="var(--accent)" stroke-width="2"/>
+<text x="736.0" y="75.0" text-anchor="middle" font-weight="600" fill="currentColor">Programming</text>
+<text x="736.0" y="92.0" text-anchor="middle" fill="var(--ink-2)" font-size="11">firmware (ISP)</text>
+<path d="M786 78 L798 78" stroke="currentColor" stroke-width="1.4" fill="none" marker-end="url(#ar)"/>
+<rect x="798" y="50" width="100" height="56" fill="var(--surface-2)" stroke="var(--accent)" stroke-width="2"/>
+<text x="848.0" y="75.0" text-anchor="middle" font-weight="600" fill="currentColor">FCT</text>
+<text x="848.0" y="92.0" text-anchor="middle" fill="var(--ink-2)" font-size="11">function test</text>
+<path d="M14 128 L450 128" stroke="var(--rule-strong)"/>
+<text x="232.0" y="146" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" fill="var(--ink-3)">SMT assembly</text>
+<path d="M462 128 L562 128" stroke="var(--rule-strong)"/>
+<text x="512.0" y="146" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" fill="var(--ink-3)">inspection</text>
+<path d="M574 128 L898 128" stroke="var(--rule-strong)"/>
+<text x="736.0" y="146" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" fill="var(--ink-3)">electrical test · firmware</text>
+<text x="456.0" y="30" text-anchor="middle" font-family="Google Sans, sans-serif" font-size="13" font-weight="600" fill="var(--accent)">PCB in → PCBA out</text>
+<text x="456.0" y="176" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" fill="var(--accent)">all eight stations are simulated in the demo</text>
+</g>
+</svg>
+<figcaption><b>Tám công đoạn, một chiều.</b> Bo trần đi vào ở Printer, ra khỏi FCT thành PCBA đã nạp firmware và đã kiểm tra. Demo giả lập đủ cả tám trạm.</figcaption>
+</figure>
+
+<h2 id="cong-doan">Từng công đoạn</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Công đoạn</th><th>Làm gì</th><th>Lỗi hay bắt được</th></tr></thead>
+<tbody>
+<tr><td class="nowrap"><b>Printer</b><br><span class="dim">Solder Paste Printer</span></td><td>Đặt <b>stencil</b> (tấm thép có lỗ đúng vị trí pad) lên bo; dao gạt quét <b>kem hàn</b> qua lỗ xuống pad</td><td>-</td></tr>
+<tr><td class="nowrap"><b>SPI</b><br><span class="dim">Solder Paste Inspection</span></td><td>Camera 3D đo kem trên từng pad: thể tích, chiều cao, diện tích, độ lệch</td><td>Thiếu kem, thừa kem, lệch, dính cầu</td></tr>
+<tr><td class="nowrap"><b>Mounter</b><br><span class="dim">Pick &amp; Place</span></td><td>Đầu hút gắp linh kiện từ cuộn (feeder), đặt lên kem đúng tọa độ</td><td>Gắp hỏng, thiếu linh kiện, đặt lệch</td></tr>
+<tr><td class="nowrap"><b>Reflow</b><br><span class="dim">Reflow Oven</span></td><td>Lò nhiều vùng nhiệt; kem nóng chảy rồi đông lại, hàn chết linh kiện</td><td>Quá nhiệt, hàn nguội (theo profile nhiệt)</td></tr>
+<tr><td class="nowrap"><b>AOI</b><br><span class="dim">Automated Optical Inspection</span></td><td>Camera (2D / 3D) kiểm tra sau hàn, so với dữ liệu chuẩn</td><td>Thiếu, lệch, ngược chiều linh kiện; cầu hàn; tombstone</td></tr>
+<tr><td class="nowrap"><b>ICT</b><br><span class="dim">In-Circuit Test</span></td><td>Jig kim châm vào test point, đo từng linh kiện (R, C, diode), kiểm tra hở / ngắn mạch</td><td>Sai giá trị, hở mạch, ngắn mạch</td></tr>
+<tr><td class="nowrap"><b>Programming</b><br><span class="dim">In-line Programming (ISP)</span></td><td>Nạp firmware hoặc cấu hình vào chip trên bo qua đầu nạp (ST-Link, PICkit, J-Link, writer riêng của hãng); ghi, đọc lại, kiểm checksum</td><td>Nạp lỗi, sai phiên bản, checksum sai, chip không phản hồi</td></tr>
+<tr><td class="nowrap"><b>FCT</b><br><span class="dim">Function Test</span></td><td>Cấp nguồn, cho bo chạy như thật, đo tín hiệu</td><td>Bo không hoạt động đúng chức năng</td></tr>
+</tbody></table></div>
+<p>Bước nạp firmware có thể là một trạm riêng như trên, hoặc gộp vào ICT hay FCT tùy sản phẩm. Ngoài ra có thể có: X-ray cho linh kiện chân ẩn (BGA),
+rửa bo, phủ keo bảo vệ (conformal coating). Các máy liền nhau báo cho nhau "bo sắp tới" bằng tín hiệu SMEMA hoặc chuẩn IPC-HERMES-9852.</p>
+
+<h2 id="trong-demo">Trong demo</h2>
+<p>Demo giả lập đủ tám trạm: <b>Printer → SPI → Mounter → Reflow → AOI → ICT → Programming → FCT</b>, mỗi trạm có số đo và quy tắc đạt riêng; kết quả cuối của bo chốt ở FCT (xem <a href="../kien_truc/04_mot_bo.html">Board Flow</a>).</p>
+
+<nav class="pager" aria-label="Pages"></nav>
+<footer>SMT Line Process</footer>
+</main>
+</div>
+<script src="../assets/site.js"></script>
+<script src="../assets/noir.js"></script>
+<script src="../assets/diagram-view.js"></script>
+</body>
+</html>

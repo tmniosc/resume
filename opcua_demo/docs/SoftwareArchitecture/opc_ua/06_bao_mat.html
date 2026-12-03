@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Security · SMT Line OPC UA + MES</title>
+<link rel="stylesheet" href="../assets/noir.css">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/arch.css">
+</head>
+<body data-root="../" data-page="opc_ua/06_bao_mat.html">
+<header class="top">
+  <div class="top-inner">
+    <div class="crumbs"><a href="../index.html">SMT Line OPC UA + MES</a><span class="sep">/</span><a href="../opc_ua/opc_ua.html">OPC UA</a></div>
+    <h1>Security</h1>
+    <p class="summary">Chứng chỉ ứng dụng, security mode và policy, user token, quyền theo user, và bảo mật trong demo.</p>
+    <div class="facts">
+      <span class="fact"><b>Updated</b> 2026-11-23</span>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+<aside class="side"></aside>
+<main>
+
+<dl class="kv">
+  <dt>Thuộc</dt><dd><a href="../opc_ua/opc_ua.html">OPC UA</a></dd>
+  <dt>Liên quan</dt><dd><a href="../opc_ua/03_ket_noi.html">Channel & Session</a> · <a href="../kien_truc/09_gioi_han.html">Limits & Open Work</a></dd>
+</dl>
+<h2 id="tong-quan">Tổng quan</h2>
+<p class="lede"><em>Ba câu hỏi khác nhau: ứng dụng này là ai, tin nhắn có bị đọc hay sửa không, người dùng là ai và được làm gì.</em></p>
+<div class="table-wrap"><table>
+<thead><tr><th>Tầng</th><th>Trả lời câu</th><th>Bằng</th></tr></thead>
+<tbody>
+<tr><td><b>Ứng dụng</b></td><td>Client này, server này là ai?</td><td>Chứng chỉ ứng dụng X.509, trust list</td></tr>
+<tr><td><b>Tin nhắn</b></td><td>Có ai đọc trộm, sửa, phát lại không?</td><td>SecureChannel: ký và mã hóa</td></tr>
+<tr><td><b>Người dùng</b></td><td>Ai đang thao tác, được làm gì?</td><td>User token khi ActivateSession; quyền theo từng node</td></tr>
+</tbody></table></div>
+
+<h2 id="chung-chi">§1 · Chứng chỉ ứng dụng</h2>
+<p>Mỗi ứng dụng OPC UA (cả client lẫn server) có một <b>chứng chỉ X.509</b> và private key. Trong chứng chỉ có <b>ApplicationUri</b>,
+phải khớp với URI ứng dụng tự khai khi kết nối.</p>
+<pre><code>pki/
+  own/       chứng chỉ + private key của chính mình
+  trusted/   chứng chỉ của bên kia mà mình tin
+  issuers/   chứng chỉ CA, khi dùng CA cấp chứng chỉ
+  rejected/  chứng chỉ lạ đã bị từ chối; chép sang trusted/ để tin</code></pre>
+<pre><code>khi bên kia gửi chứng chỉ:
+    hết hạn, sai chữ ký, ApplicationUri không khớp      → BadSecurityChecksFailed
+    không có trong trusted/ và không do CA tin cấp       → BadCertificateUntrusted, chép vào rejected/
+    còn lại                                              → tiếp tục</code></pre>
+<p>Lần đầu nối một client mới vào server thật, thường sẽ thấy <code>BadCertificateUntrusted</code>. Đó không phải lỗi:
+quản trị viên phải chuyển chứng chỉ từ <code>rejected/</code> sang <code>trusted/</code> ở cả hai phía.
+Nhà máy lớn dùng một CA chung, hoặc Global Discovery Server (Part 12) để phát chứng chỉ tự động.</p>
+
+<h2 id="mode">§2 · Security mode</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Mode</th><th>Ký (không sửa được)</th><th>Mã hóa (không đọc được)</th><th>Dùng khi</th></tr></thead>
+<tbody>
+<tr><td class="mono">None</td><td>không</td><td>không</td><td>Thử nghiệm, mạng tách biệt hoàn toàn</td></tr>
+<tr><td class="mono">Sign</td><td>có</td><td>không</td><td>Dữ liệu không bí mật nhưng không được giả mạo</td></tr>
+<tr><td class="mono">SignAndEncrypt</td><td>có</td><td>có</td><td>Mặc định nên dùng</td></tr>
+</tbody></table></div>
+
+<h2 id="policy">§3 · Security policy</h2>
+<p>Policy là bộ thuật toán. Khi mở kênh, hai bên dùng <b>RSA</b> (bất đối xứng, chậm) để trao nonce; từ hai nonce mỗi bên tự tính ra
+<b>khóa đối xứng</b> (AES, HMAC-SHA256) dùng cho mọi tin nhắn sau đó, nhanh hơn nhiều. Khóa được đổi định kỳ khi kênh gia hạn token.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Policy</th><th>Trạng thái</th></tr></thead>
+<tbody>
+<tr><td class="mono">None</td><td>Không bảo mật</td></tr>
+<tr><td class="mono">Basic128Rsa15</td><td>Đã bỏ (SHA-1, RSA PKCS#1 v1.5)</td></tr>
+<tr><td class="mono">Basic256</td><td>Đã bỏ (SHA-1)</td></tr>
+<tr><td class="mono">Basic256Sha256</td><td>Dùng được, phổ biến nhất; demo dùng cái này</td></tr>
+<tr><td class="mono">Aes128_Sha256_RsaOaep</td><td>Mới hơn, khuyến nghị</td></tr>
+<tr><td class="mono">Aes256_Sha256_RsaPss</td><td>Mới hơn, khuyến nghị</td></tr>
+</tbody></table></div>
+
+<h2 id="user">§4 · User token</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Token</th><th>Mang gì</th><th>Ghi chú</th></tr></thead>
+<tbody>
+<tr><td class="mono">Anonymous</td><td>Không gì</td><td>Server tự quyết anonymous được làm gì</td></tr>
+<tr><td class="mono">UserName</td><td>Tên + mật khẩu</td><td>Mật khẩu mã hóa bằng khóa công khai của server kèm server nonce, kể cả khi kênh là None</td></tr>
+<tr><td class="mono">X509</td><td>Chứng chỉ của người dùng</td><td>Client ký bằng private key của user</td></tr>
+<tr><td class="mono">IssuedToken</td><td>Token từ hệ thống khác</td><td>Kerberos, JWT từ hệ thống đăng nhập của công ty</td></tr>
+</tbody></table></div>
+<p>Sau khi biết user là ai, server quyết định quyền: <code>UserAccessLevel</code> của biến, <code>UserExecutable</code> của method,
+và các kiểm tra riêng trong logic của server. Part 18 chuẩn hóa việc này thành <b>role</b> (Operator, Engineer, SecurityAdmin...).</p>
+
+<h2 id="demo">§5 · Bảo mật trong demo</h2>
+<pre><code>khi ActivateSession(token):
+    Anonymous                                   → user = anonymous
+    UserName("operator", đúng mật khẩu demo)    → user = operator
+    còn lại                                     → BadUserAccessDenied, session không được kích hoạt
+
+khi Write(TaktTime) hoặc Call(bất kỳ method):
+    nếu user != operator → BadUserAccessDenied</code></pre>
+<div class="table-wrap"><table>
+<thead><tr><th>Ai</th><th>Browse, Read, Subscribe, Event</th><th>Write TaktTime</th><th>Call method</th></tr></thead>
+<tbody>
+<tr><td>Anonymous</td><td>được</td><td class="mono">BadUserAccessDenied</td><td class="mono">BadUserAccessDenied</td></tr>
+<tr><td>operator</td><td>được</td><td>được (có kiểm tra khoảng)</td><td>được</td></tr>
+<tr><td>Sai mật khẩu</td><td colspan="3">không vào được</td></tr>
+</tbody></table></div>
+<p>EAP, gateway và tab con OPC UA BROWSER mặc định nối endpoint <b>SignAndEncrypt · Basic256Sha256</b> với user <b>operator</b>.
+Ở chế độ Gateway, gateway đăng nhập vào 8 máy bằng user của nó; EAP chỉ đăng nhập vào gateway, và gateway kiểm tra quyền trước khi chuyển tiếp lệnh.
+Tab con OPC UA BROWSER cho bỏ chọn Sign &amp; Encrypt và để trống User để thử endpoint None và anonymous.</p>
+<div class="callout warn"><p class="label">Chỉ là demo</p>
+<p>Hai bên <b>tự tin mọi chứng chỉ</b> (auto-accept) và mật khẩu viết cứng trong mã. Hệ thống thật: quản lý trust list bằng tay hoặc qua CA / GDS,
+lấy user từ hệ thống đăng nhập của công ty, tắt endpoint None, chỉ mở các cổng OPC UA cần thiết (4840 - 4848) giữa mạng máy và mạng MES, và ghi audit ai đã ghi hay gọi gì.</p></div>
+
+<nav class="pager" aria-label="Pages"></nav>
+<footer>Security</footer>
+</main>
+</div>
+<script src="../assets/site.js"></script>
+<script src="../assets/noir.js"></script>
+<script src="../assets/diagram-view.js"></script>
+</body>
+</html>
